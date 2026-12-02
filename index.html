@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Power Stage Designer">
+<title>Power Stage Designer · 开关电源设计</title>
+<style>
+:root{
+  --bg:#0b1220; --bg2:#111c30; --panel:#16233a; --panel2:#1b2b45;
+  --line:#25395a; --fg:#e6edf7; --fg2:#93a4bd; --accent:#38bdf8; --accent2:#22d3ee;
+  --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --grid:#22324e; --axis:#5b7095;
+}
+body.light{
+  --bg:#f4f7fb; --bg2:#e9eff7; --panel:#ffffff; --panel2:#f3f7fc;
+  --line:#d6e0ee; --fg:#17253c; --fg2:#5a6b85; --accent:#0b7dc4; --accent2:#0891b2;
+  --ok:#0f9d6e; --warn:#b45309; --bad:#dc2626; --grid:#dfe7f2; --axis:#8194ad;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 16px;background:linear-gradient(90deg,var(--bg2),var(--panel));border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.brand{font-size:16px;font-weight:700;letter-spacing:.3px;display:flex;align-items:baseline;gap:10px}
+.brand .sub{font-size:11px;font-weight:500;color:var(--fg2);border:1px solid var(--line);padding:1px 7px;border-radius:20px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{background:var(--panel2);color:var(--fg);border:1px solid var(--line);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-family:inherit;transition:.15s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));color:#03121e;border:none;font-weight:600}
+button.sm{padding:4px 9px;font-size:12px}
+.app{display:flex;flex:1;min-height:0}
+aside{width:214px;flex:0 0 214px;background:var(--bg2);border-right:1px solid var(--line);overflow-y:auto;padding:10px 8px}
+aside h4{margin:14px 8px 6px;font-size:11px;font-weight:600;letter-spacing:1px;color:var(--fg2);text-transform:uppercase}
+.topo{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:8px;cursor:pointer;border:1px solid transparent;margin-bottom:2px;font-size:13px;user-select:none}
+.topo:hover{background:var(--panel)}
+.topo.on{background:var(--panel);border-color:var(--accent);box-shadow:inset 2px 0 0 var(--accent)}
+.topo .ic{width:22px;height:22px;flex:0 0 22px;border-radius:6px;display:grid;place-items:center;font-size:10px;font-weight:700;background:var(--panel2);color:var(--accent);border:1px solid var(--line)}
+main{flex:1;min-width:0;overflow-y:auto;padding:14px}
+.grid2{display:grid;grid-template-columns:340px minmax(0,1fr);gap:14px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h3{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.4px;display:flex;justify-content:space-between;align-items:center}
+.field{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.field label{font-size:12.5px;color:var(--fg2);white-space:nowrap}
+.field .wrap{display:flex;align-items:center;border:1px solid var(--line);background:var(--bg2);border-radius:7px;overflow:hidden;flex:0 0 132px}
+.field input{width:100%;background:transparent;border:none;color:var(--fg);padding:5px 7px;font:inherit;font-size:13px;text-align:right;outline:none}
+.field .u{padding:0 7px;font-size:11px;color:var(--fg2);background:var(--panel2);align-self:stretch;display:grid;place-items:center;border-left:1px solid var(--line);min-width:34px}
+.field input:focus{background:rgba(56,189,248,.08)}
+select{background:var(--bg2);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:5px 7px;font:inherit;font-size:13px;flex:0 0 132px}
+.hint{font-size:11px;color:var(--fg2);margin:-3px 0 9px;text-align:right}
+.sep{height:1px;background:var(--line);margin:11px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;margin-bottom:12px}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.kpi .k{font-size:11px;color:var(--fg2);letter-spacing:.3px}
+.kpi .v{font-size:19px;font-weight:700;color:var(--fg);margin-top:1px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:11px;font-weight:500;color:var(--fg2);margin-left:2px}
+.kpi.hi .v{color:var(--accent2)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{color:var(--fg2);font-weight:500;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;text-align:right}
+th:first-child,td:first-child{text-align:left;color:var(--fg)}
+tbody tr:hover{background:var(--panel2)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tab{padding:7px 14px;font-size:13px;color:var(--fg2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;user-select:none}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+canvas{width:100%;display:block;background:var(--bg2);border:1px solid var(--line);border-radius:9px;height:120px}
+#schematic{height:150px}
+.wavebox canvas{height:120px}
+.waves{display:grid;grid-template-columns:1fr;gap:11px}
+.wavebox h5{margin:0 0 5px;font-size:12px;font-weight:500;color:var(--fg2)}
+.note{font-size:11.5px;line-height:1.6;color:var(--fg2);padding:8px 10px;background:var(--panel2);border-left:2px solid var(--warn);border-radius:0 7px 7px 0;margin-top:10px}
+.note b{color:var(--warn)}
+.empty{color:var(--fg2);text-align:center;padding:40px 10px;font-size:13px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--fg2);margin-top:6px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
+footer{padding:5px 16px;font-size:11px;color:var(--fg2);border-top:1px solid var(--line);background:var(--bg2);display:flex;justify-content:space-between}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- 平板 ---------- */
+@media(max-width:900px){
+  .grid2{grid-template-columns:1fr}
+  aside{width:170px;flex-basis:170px}
+}
+
+/* ---------- 手机 / 微信内置浏览器 ---------- */
+@media(max-width:640px){
+  body{overflow:auto;-webkit-text-size-adjust:100%;overflow-x:hidden}
+  header{padding:8px 10px;gap:8px;flex-wrap:wrap}
+  .brand{font-size:14px}
+  .brand .sub{display:none}
+  .actions{gap:6px}
+  .actions button{padding:5px 8px;font-size:12px}
+  #btnPrint{display:none}
+  .app{flex-direction:column;min-height:0}
+  aside{
+    width:100%;flex:none;display:flex;flex-wrap:wrap;gap:6px;
+    padding:8px 10px;border-right:none;border-bottom:1px solid var(--line);
+    max-height:none;overflow:visible;
+  }
+  aside h4{display:none}
+  .sideHint{display:none}
+  .topo{
+    flex:0 0 auto;margin-bottom:0;padding:7px 11px;border:1px solid var(--line);
+    background:var(--panel);font-size:13px;border-radius:20px;
+  }
+  .topo .ic{display:none}
+  .topo.on{box-shadow:none;background:linear-gradient(180deg,var(--accent2),var(--accent));color:#03121e;border-color:transparent;font-weight:600}
+  main{padding:10px;overflow:visible}
+  .grid2{gap:10px}
+  .card{padding:10px}
+  .field{gap:6px}
+  .field label{font-size:12px;flex:1 1 auto;white-space:normal}
+  .field .wrap{flex:0 1 130px;min-width:0}
+  .field input{font-size:16px;width:100%}      /* 防止 iOS 聚焦自动放大 */
+  .kpis{grid-template-columns:repeat(2,1fr);gap:7px}
+  .kpi{padding:8px 9px}
+  .kpi .v{font-size:17px}
+  table{font-size:12px}
+  th,td{padding:5px 5px;word-break:break-word}
+  canvas{height:110px}
+  #schematic{height:140px}
+  footer{padding:6px 10px;font-size:10px;flex-wrap:wrap;gap:4px}
+  .note{font-size:11px}
+}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">⚡ Power Stage Designer <span class="sub">HTML · 单文件 · 免安装</span></div>
+  <div class="actions">
+    <button class="sm" id="btnTheme">🌓 主题</button>
+    <button class="sm" id="btnSave">💾 保存方案</button>
+    <button class="sm" id="btnLoad">📂 载入</button>
+    <button class="sm" id="btnPrint">🖨️ 导出PDF</button>
+  </div>
+</header>
+<div class="app">
+<aside id="side"></aside>
+<main>
+  <div class="grid2">
+    <div>
+      <div class="card" id="inputCard">
+        <h3><span id="topoTitle">选择拓扑</span><span style="font-size:11px;font-weight:400;color:var(--fg2)" id="topoGroup"></span></h3>
+        <div id="inputs"></div>
+        <div class="sep"></div>
+        <button class="primary" style="width:100%" id="btnCalc">计算 / 更新</button>
+      </div>
+      <div class="card" style="margin-top:14px" id="schemCard">
+        <h3>原理示意</h3>
+        <canvas id="schematic" height="150"></canvas>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>设计结果 <span style="font-size:11px;font-weight:400;color:var(--fg2)" id="resultMeta"></span></h3>
+        <div id="results"><div class="empty">← 选择左侧拓扑并填写参数</div></div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<footer><span>Power Stage Designer · 理想 CCM 模型 · 仅供初选与校核</span><span id="ver">v1.1 H5</span></footer>
+<script>
+/* ============ 工具函数 ============ */
+function si(v, u, dg){
+  if(v===null||v===undefined||!isFinite(v)) return '—';
+  dg = dg||3;
+  var a = Math.abs(v), m = 1, p = '';
+  if(a===0) return '0 ' + u;
+  if(a>=1e9){m=1e9;p='G';}
+  else if(a>=1e6){m=1e6;p='M';}
+  else if(a>=1e3){m=1e3;p='k';}
+  else if(a>=1){m=1;p='';}
+  else if(a>=1e-3){m=1e-3;p='m';}
+  else if(a>=1e-6){m=1e-6;p='µ';}
+  else if(a>=1e-9){m=1e-9;p='n';}
+  else {m=1e-12;p='p';}
+  var x = v/m;
+  var d = Math.abs(x)>=100?1:(Math.abs(x)>=10?2:dg);
+  return x.toFixed(d) + ' ' + p + u;
+}
+function pct(a,b){ return b? (a/b*100).toFixed(1)+'%' : '—'; }
+
+/* ============ 拓扑定义 ============ */
+var TOPO = {};
+
+/* ---- 通用字段 ---- */
+function baseFields(extra, ov){
+  ov = ov||{};
+  var f = [
+    {k:'vin_min', label:'Vin 最小', u:'V', def:ov.vin_min!==undefined?ov.vin_min:36},
+    {k:'vin_max', label:'Vin 最大', u:'V', def:ov.vin_max!==undefined?ov.vin_max:75},
+    {k:'vout',    label:'Vout',     u:'V', def:ov.vout!==undefined?ov.vout:12},
+    {k:'iout',    label:'Iout',     u:'A', def:ov.iout!==undefined?ov.iout:5},
+    {k:'fsw',     label:'开关频率', u:'kHz', def:ov.fsw!==undefined?ov.fsw:200, scale:1e3}
+  ];
+  return f.concat(extra||[]);
+}
+function rippleField(def){
+  return {k:'ripple', label:'电感纹波系数 r', u:'', def:def||0.35, hint:'ΔI / I_L(avg)，0.2~0.5'};
+}
+
+/* ---------- Buck ---------- */
+TOPO.buck = {
+  name:'Buck', tag:'BU', group:'非隔离降压',
+  icon:'▽',
+  fields: baseFields([rippleField(0.35),
+    {k:'co', label:'输出电容 Co', u:'µF', def:220, scale:1e-6},
+    {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}]),
+  calc:function(p){
+    var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
+    var Dmax=Vo/Vmin, Dmin=Vo/Vmax;
+    var dI=r*Io;
+    var L=Vo*(1-Dmin)/(f*dI);
+    var Ipk=Io+dI/2, Ivalley=Io-dI/2;
+    var Irms_sw=Io*Math.sqrt(Dmax);
+    var Irms_di=Io*Math.sqrt(1-Dmin);
+    var Coss_sw=Vmax;
+    var Cin_rms=Io*Math.sqrt(Dmax*(1-Dmax));
+    var Cout_rms=dI/Math.sqrt(12);
+    var Cout_min=dI/(8*f*Vo*0.01);
+    return {
+      kpis:[
+        {k:'占空比 D', v:(Dmin*100).toFixed(1)+'~'+(Dmax*100).toFixed(1), u:'%', hi:true},
+        {k:'电感 L', v:si(L,'H'), hi:true},
+        {k:'峰值电流', v:si(Ipk,'A')},
+        {k:'输出功率', v:si(Vo*Io,'W')}
+      ],
+      rows:[
+        ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' %'],
+        ['电感量 L', si(L,'H')],
+        ['纹波电流 ΔI', si(dI,'A')+'  ('+pct(dI,Io)+' of Io)'],
+        ['峰值电感电流', si(Ipk,'A')],
+        ['谷值电感电流', si(Ivalley,'A')+'  '+(Ivalley<0?'⚠ 进入 DCM':'CCM')],
+        ['MOSFET Vds 应力', '≥ '+si(Vmax,'V',3)+'  (选 1.5× → '+si(Vmax*1.5,'V')+')'],
+        ['MOSFET 峰值电流', si(Ipk,'A')],
+        ['MOSFET RMS 电流', si(Irms_sw,'A')],
+        ['续流二极管 Vr', si(Vmax,'V')],
+        ['续流二极管 平均电流', si(Io*(1-Dmin),'A')],
+        ['输入电容 Cin RMS', si(Cin_rms,'A')],
+        ['输出电容 Cout RMS', si(Cout_rms,'A')],
+        ['Cout 下限(1%纹波)', si(Cout_min,'F')]
+      ],
+      waves:[
+        {title:'电感电流 iL (Vin=min)', type:'trap', D:Dmax, Ip:Ipk, Iv:Ivalley, f:f, ylab:'A'},
+        {title:'开关节點电压 vSW (Vin=max)', type:'sw', D:Dmin, V:Vmax, f:f, ylab:'V'}
+      ],
+      note:'Buck 为连续输入电流、脉动输出电流。右半平面零点：无。常用 Type II/III 补偿。',
+      comp: {co:p.co, resr:p.resr, fc:p.fc, L:L, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f}
+    };
+  }
+};
+
+/* ---------- Boost ---------- */
+TOPO.boost = {
+  name:'Boost', tag:'BO', group:'非隔离升压',
+  icon:'△',
+  fields: baseFields([rippleField(0.3),
+    {k:'co', label:'输出电容 Co', u:'µF', def:470, scale:1e-6},
+    {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:0.5, scale:1e3}],
+    {vin_min:9, vin_max:15, vout:24, iout:2}),
+  calc:function(p){
+    var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
+    var Dmax=1-Vmin/Vo, Dmin=1-Vmax/Vo;
+    var Iin_max=Io*Vo/Vmin, Iin_min=Io*Vo/Vmax;
+    var dI=r*Iin_max;
+    var L=Vmin*Dmax/(f*dI);
+    var Ipk=Iin_max+dI/2;
+    var Irms_sw=Iin_max*Math.sqrt(Dmax);
+    var Id_avg=Io;
+    var Cout_rms=Io*Math.sqrt(Dmax/(1-Dmax));
+    var Rin=Vo/Io, Ld=L;
+    var frhp=Math.pow(1-Dmax,2)*Rin/(2*Math.PI*Ld);
+    return {
+      kpis:[
+        {k:'占空比 D', v:(Dmax*100).toFixed(1), u:'% max', hi:true},
+        {k:'电感 L', v:si(L,'H'), hi:true},
+        {k:'输入电流(最大)', v:si(Iin_max,'A')},
+        {k:'RHP 零点', v:si(frhp,'Hz')}
+      ],
+      rows:[
+        ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' %'],
+        ['电感量 L', si(L,'H')],
+        ['输入电流(平均)', si(Iin_min,'A')+' ~ '+si(Iin_max,'A')],
+        ['纹波电流 ΔI', si(dI,'A')],
+        ['峰值电感电流', si(Ipk,'A')],
+        ['MOSFET Vds 应力', '≥ '+si(Vo,'V',3)+'  (选 1.5× → '+si(Vo*1.5,'V')+')'],
+        ['MOSFET RMS 电流', si(Irms_sw,'A')],
+        ['二极管 Vr', si(Vo,'V')],
+        ['二极管 平均电流', si(Id_avg,'A')],
+        ['输入电容 Cin RMS', si(Iin_max*Math.sqrt(Dmax*(1-Dmax)),'A')],
+        ['输出电容 Cout RMS', si(Cout_rms,'A')],
+        ['右半平面零点 f_RHP', si(frhp,'Hz')]
+      ],
+      waves:[
+        {title:'电感电流 iL (Vin=min)', type:'trap', D:Dmax, Ip:Ipk, Iv:Ipk-dI, f:f, ylab:'A'},
+        {title:'开关节点 vSW', type:'sw', D:Dmax, V:Vo, f:f, ylab:'V'}
+      ],
+      note:'Boost 存在 <b>右半平面零点</b>，环路带宽必须低于 f_RHP/5，否则无法稳定。输入电流连续、输出电流脉动。',
+      comp:{co:p.co, resr:p.resr, fc:p.fc, L:L, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'boost', rhp:frhp}
+    };
+  }
+};
+
+/* ---------- Buck-Boost (反相) ---------- */
+TOPO.buckboost = {
+  name:'Buck-Boost', tag:'BB', group:'非隔离升降压',
+  icon:'⇅',
+  fields: baseFields([rippleField(0.35),
+    {k:'co', label:'输出电容 Co', u:'µF', def:220, scale:1e-6},
+    {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}],
+    {vin_min:9, vin_max:15, vout:12, iout:3}),
+  calc:function(p){
+    var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
+    var Dmax=Vo/(Vo+Vmin), Dmin=Vo/(Vo+Vmax);
+    var Iin_max=Io*Vo/Vmin;
+    var Iin_min=Io*Vo/Vmax;
+    var dI=r*Math.max(Iin_max,Io);
+    var L=Vmin*Dmax/(f*dI);
+    var Ipk=Math.max(Iin_max, Io/(1-Dmax))+dI/2;
+    var Vsw=Vmax+Vo;
+    return {
+      kpis:[
+        {k:'占空比 D', v:(Dmax*100).toFixed(1), u:'% max', hi:true},
+        {k:'电感 L', v:si(L,'H'), hi:true},
+        {k:'MOSFET 应力', v:si(Vsw,'V'), u:'≥'},
+        {k:'输入电流', v:si(Iin_max,'A')}
+      ],
+      rows:[
+        ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' %'],
+        ['电感量 L', si(L,'H')],
+        ['输入电流(平均)', si(Iin_min,'A')+' ~ '+si(Iin_max,'A')],
+        ['纹波电流 ΔI', si(dI,'A')],
+        ['峰值电感电流', si(Ipk,'A')],
+        ['MOSFET Vds 应力', '≥ '+si(Vsw,'V',3)+'  (Vin+Vo，选 1.2× → '+si(Vsw*1.2,'V')+')'],
+        ['MOSFET RMS 电流', si(Iin_max*Math.sqrt(Dmax),'A')],
+        ['二极管 Vr', si(Vsw,'V')],
+        ['二极管 平均电流', si(Io,'A')],
+        ['输出电容 Cout RMS', si(Io*Math.sqrt(Dmax/(1-Dmax)),'A')]
+      ],
+      waves:[
+        {title:'电感电流 iL', type:'trap', D:Dmax, Ip:Ipk, Iv:Ipk-dI, f:f, ylab:'A'},
+        {title:'开关节点 vSW (Vin+Vo 峰值)', type:'sw', D:Dmax, V:Vsw, f:f, ylab:'V'}
+      ],
+      note:'Buck-Boost 输出<b>反相</b>(-Vo)，输入/输出电流均脉动，EMI 较大。存在 RHP 零点。MOSFET 承受 Vin+Vo。',
+      comp:{co:p.co, resr:p.resr, fc:p.fc, L:L, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'buckboost', rhp:Vo*Math.pow(1-Dmax,2)/(2*Math.PI*L*Io/Math.max(Dmax,1e-3))}
+    };
+  }
+};
+
+/* ---------- SEPIC ---------- */
+TOPO.sepic = {
+  name:'SEPIC', tag:'SE', group:'非隔离升降压',
+  icon:'⊥',
+  fields: baseFields([rippleField(0.4),
+    {k:'co', label:'输出电容 Co', u:'µF', def:220, scale:1e-6},
+    {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}],
+    {vin_min:9, vin_max:15, vout:12, iout:3}),
+  calc:function(p){
+    var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
+    var Dmax=Vo/(Vo+Vmin), Dmin=Vo/(Vo+Vmax);
+    var Iin_max=Io*Vo/Vmin;
+    var dI=r*Iin_max;
+    var L1=Vmin*Dmax/(f*dI);
+    var L2=L1;
+    var Vsw=Vmax+Vo;
+    var Isw_rms=Iin_max*Math.sqrt(Dmax);
+    var Cc_rms=Iin_max*Math.sqrt(1-Dmax)+Io*Math.sqrt(Dmax);
+    return {
+      kpis:[
+        {k:'占空比 D', v:(Dmax*100).toFixed(1), u:'% max', hi:true},
+        {k:'电感 L1=L2', v:si(L1,'H'), hi:true},
+        {k:'MOSFET 应力', v:si(Vsw,'V'), u:'≥'},
+        {k:'耦合电容 RMS', v:si(Cc_rms,'A')}
+      ],
+      rows:[
+        ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' %'],
+        ['电感 L1', si(L1,'H')],
+        ['电感 L2', si(L2,'H')],
+        ['纹波电流 ΔI', si(dI,'A')],
+        ['输入电流(平均)', si(Iin_max,'A')+' (连续)'],
+        ['MOSFET Vds 应力', '≥ '+si(Vsw,'V',3)+'  (Vin+Vo)'],
+        ['MOSFET RMS 电流', si(Isw_rms,'A')],
+        ['二极管 Vr', si(Vsw,'V')],
+        ['二极管 平均电流', si(Io,'A')],
+        ['耦合电容 Cc RMS', si(Cc_rms,'A')],
+        ['耦合电容 ΔVc 建议值', '< '+si(Vmin*0.05,'V')]
+      ],
+      waves:[
+        {title:'电感电流 iL1', type:'trap', D:Dmax, Ip:Iin_max*(1+r/2), Iv:Iin_max*(1-r/2), f:f, ylab:'A'},
+        {title:'开关节点 vSW', type:'sw', D:Dmax, V:Vsw, f:f, ylab:'V'}
+      ],
+      note:'SEPIC 输出非反相，输入端连续电流，适合升降压且需低输入纹波场合。需注意耦合电容的 RMS 电流(较大)。',
+      comp:{co:p.co, resr:p.resr, fc:p.fc, L:L1, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'sepic', rhp:Vo*Math.pow(1-Dmax,2)/(2*Math.PI*L2*Io/Math.max(Dmax,1e-3))}
+    };
+  }
+};
+
+/* ---------- Cuk ---------- */
+TOPO.cuk = {
+  name:'Ćuk', tag:'CK', group:'非隔离升降压',
+  icon:'⊃',
+  fields: baseFields([rippleField(0.4),
+    {k:'co', label:'输出电容 Co', u:'µF', def:220, scale:1e-6},
+    {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}],
+    {vin_min:36, vin_max:75, vout:12, iout:5}),
+  calc:function(p){
+    var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
+    var Dmax=Vo/(Vo+Vmin), Dmin=Vo/(Vo+Vmax);
+    var Iin_max=Io*Vo/Vmin;
+    var dI1=r*Iin_max, dI2=r*Io;
+    var L1=Vmin*Dmax/(f*dI1);
+    var L2=Vmin*Dmax/(f*dI2);
+    var Vsw=Vmax+Vo;
+    var Cc_rms=Math.sqrt(Iin_max*Iin_max*Dmax+Io*Io*(1-Dmax));
+    return {
+      kpis:[
+        {k:'占空比 D', v:(Dmax*100).toFixed(1), u:'% max', hi:true},
+        {k:'L1', v:si(L1,'H'), hi:true},
+        {k:'L2', v:si(L2,'H')},
+        {k:'MOSFET 应力', v:si(Vsw,'V'), u:'≥'}
+      ],
+      rows:[
+        ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' %'],
+        ['电感 L1 (输入侧)', si(L1,'H')],
+        ['电感 L2 (输出侧)', si(L2,'H')],
+        ['输入纹波 ΔI1', si(dI1,'A')],
+        ['输出纹波 ΔI2', si(dI2,'A')],
+        ['MOSFET Vds 应力', '≥ '+si(Vsw,'V',3)+'  (Vin+Vo)'],
+        ['MOSFET RMS 电流', si(Iin_max*Math.sqrt(Dmax),'A')],
+        ['二极管 Vr', si(Vsw,'V')],
+        ['耦合电容 Cc RMS', si(Cc_rms,'A')]
+      ],
+      waves:[
+        {title:'电感电流 iL1', type:'trap', D:Dmax, Ip:Iin_max*(1+r/2), Iv:Iin_max*(1-r/2), f:f, ylab:'A'},
+        {title:'开关节点 vSW', type:'sw', D:Dmax, V:Vsw, f:f, ylab:'V'}
+      ],
+      note:'Ćuk 输出<b>反相</b>，输入与输出电流均连续，纹波最小，但电容 Cc 应力大。',
+      comp:{co:p.co, resr:p.resr, fc:p.fc, L:L2, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'cuk', rhp:Vo*Math.pow(1-Dmax,2)/(2*Math.PI*L1*Io/Math.max(Dmax,1e-3))}
+    };
+  }
+};
+
+/* ---------- 反激 Flyback ---------- */
+TOPO.flyback = {
+  name:'反激', tag:'FL', group:'隔离',
+  icon:'ꟻ',
+  fields: baseFields([
+    {k:'nps', label:'匝比 Np:Ns', u:'', def:2.3, hint:'Np/Ns，典型 0.2~1'},
+    {k:'vo_d', label:'二极管正向压降', u:'V', def:0.7},
+    {k:'mag', label:'励磁纹波 K', u:'', def:0.6, hint:'ΔIm/Im_pk，DCM=1'}
+  ]),
+  calc:function(p){
+    var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
+    var n=p.nps, Vd=p.vo_d, K=p.mag||0.6;
+    var Dmax=(Vo+Vd)*n/(Vmin+(Vo+Vd)*n);
+    var Dmin=(Vo+Vd)*n/(Vmax+(Vo+Vd)*n);
+    var Pp=Vo*Io/(0.85);
+    var Iavg=Io*Vo/(0.9*Vmin);          // 原边平均电流
+    var dIp=K*Iavg/Dmax;                // 原边纹波(K 为励磁纹波系数)
+    var Ipk_pri=Iavg/Dmax + dIp/2;      // 峰值 = 导通期平均 + 半纹波
+    var Lp=Vmin*Dmax/(f*dIp);
+    var Is_pk=Ipk_pri/n;
+    var Vds=Vmax+n*(Vo+Vd)+Vmax*0.3;
+    var Vr=Vo+Vmax/n;
+    var Cout_rms=Io*Math.sqrt(Dmax/(1-Dmax));
+    return {
+      kpis:[
+        {k:'占空比 D', v:(Dmax*100).toFixed(1), u:'% max', hi:true},
+        {k:'励磁电感 Lp', v:si(Lp,'H'), hi:true},
+        {k:'原边峰值 Ipk', v:si(Ipk_pri,'A')},
+        {k:'匝比 Np:Ns', v:n.toFixed(2)}
+      ],
+      rows:[
+        ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' %'],
+        ['匝比 Np:Ns', n.toFixed(3)],
+        ['原边励磁电感 Lp', si(Lp,'H')],
+        ['原边峰值电流', si(Ipk_pri,'A')],
+        ['副边峰值电流', si(Is_pk,'A')],
+        ['MOSFET Vds 应力', '≥ '+si(Vmax+n*(Vo+Vd),'V',3)+'  (+漏感尖峰 → 选 '+si(Vds,'V')+')'],
+        ['MOSFET RMS 电流', si(Ipk_pri*Math.sqrt(Dmax/3),'A')],
+        ['副边二极管 Vr', '≥ '+si(Vo+Vmax/n,'V',3)],
+        ['副边二极管 平均电流', si(Io,'A')],
+        ['输出电容 Cout RMS', si(Cout_rms,'A')],
+        ['建议钳位电压', si(Vmax*0.9,'V')]
+      ],
+      waves:[
+        {title:'原边电流 iP (CCM)', type:'trap', D:Dmax, Ip:Ipk_pri, Iv:Ipk_pri*(1-K), f:f, ylab:'A'},
+        {title:'MOSFET Vds (含漏感尖峰)', type:'flysw', D:Dmax, V:Vmax+n*(Vo+Vd), Vsp:Vds, f:f, ylab:'V'}
+      ],
+      note:'反激变压器<b>要储能</b>，需开气隙。MOSFET 关断有<b>漏感尖峰</b>，务必加 RCD/有源钳位。CCM 下有 RHP 零点，DCM 用于小功率(<75W)。'
+    };
+  }
+};
+
+/* ---------- 正激 Forward ---------- */
+TOPO.forward = {
+  name:'正激', tag:'FW', group:'隔离',
+  icon:'▷',
+  fields: baseFields([
+    {k:'nps', label:'匝比 Np:Ns', u:'', def:1.3, hint:'Np/Ns'},
+    {k:'vo_d', label:'二极管压降', u:'V', def:0.7},
+    {k:'Lr', label:'输出电感纹波 r', u:'', def:0.3}
+  ]),
+  calc:function(p){
+    var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
+    var n=p.nps, Vd=p.vo_d, r=p.Lr||0.3;
+    var Dmax=n*(Vo+Vd)/Vmin; // 单管正激 D<0.5
+    var Dmin=n*(Vo+Vd)/Vmax;
+    var dI=r*Io;
+    var L=Vo*(1-Dmax)/(f*dI);
+    var Ipk=Io+dI/2;
+    var Vds=2*Vmax;
+    var Vr=Vmax/n;
+    return {
+      kpis:[
+        {k:'占空比 D', v:(Dmax*100).toFixed(1), u:'% max', hi:true},
+        {k:'输出电感 L', v:si(L,'H'), hi:true},
+        {k:'Np:Ns', v:n.toFixed(1)},
+        {k:'MOSFET 应力', v:si(Vds,'V'), u:'≥'}
+      ],
+      rows:[
+        ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' % '+(Dmax>0.5?'⚠ 单管正激需 D<0.5':'✓')],
+        ['匝比 Np:Ns', n.toFixed(2)],
+        ['输出电感 L', si(L,'H')],
+        ['纹波电流 ΔI', si(dI,'A')],
+        ['峰值电感电流', si(Ipk,'A')],
+        ['MOSFET Vds 应力', '≥ '+si(2*Vmax,'V',3)+'  (2×Vin，复位绕组)'],
+        ['MOSFET RMS 电流', si(Io/n*Math.sqrt(Dmax),'A')],
+        ['复位绕组 Np:Nr', '1:1 (标准双绕组复位)'],
+        ['输出二极管 Vr', '≥ '+si(Vmax/n,'V',3)],
+        ['输出二极管 平均电流', si(Io,'A')],
+        ['去磁占空比限制', 'D_reset ≤ 1-D ≈ '+(100-Dmax*100).toFixed(0)+' %']
+      ],
+      waves:[
+        {title:'电感电流 iL', type:'trap', D:Dmax, Ip:Ipk, Iv:Ipk-dI, f:f, ylab:'A'},
+        {title:'MOSFET Vds (2Vin 复位)', type:'sw', D:Dmax, V:2*Vmax, f:f, ylab:'V'}
+      ],
+      note:'单管正激有<b>复位绕组</b>，D 必须 <0.5，MOSFET 承受 2×Vin。输出侧连续、输入侧脉动。适合 50~500W。'
+    };
+  }
+};
+
+/* ---------- 推挽 Push-Pull ---------- */
+TOPO.pushpull = {
+  name:'推挽', tag:'PP', group:'隔离双向驱动',
+  icon:'⇄',
+  fields: baseFields([
+    {k:'nps', label:'匝比 Np:Ns', u:'', def:1.3},
+    {k:'vo_d', label:'二极管压降', u:'V', def:0.7}
+  ]),
+  calc:function(p){
+    var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
+    var n=p.nps, Vd=p.vo_d;
+    var Dmax=n*(Vo+Vd)/Vmin;
+    var Dmin=n*(Vo+Vd)/Vmax;
+    var Vds=2*Vmax*1.2;
+    var Ipri=Io*Vo/(0.9*Vmin);
+    return {
+      kpis:[
+        {k:'有效占空比', v:(Dmax*100).toFixed(1), u:'% total', hi:true},
+        {k:'MOSFET 应力', v:si(2*Vmax,'V'), u:'≥', hi:true},
+        {k:'原边电流', v:si(Ipri,'A')},
+        {k:'Np:Ns', v:n.toFixed(1)}
+      ],
+      rows:[
+        ['每半周占空比 D', (Dmax*100).toFixed(2)+' % '+(Dmax>0.5?'⚠ 需 <0.5':'✓')],
+        ['匝比 Np:Ns', n.toFixed(2)],
+        ['MOSFET Vds 应力', '≥ '+si(2*Vmax,'V',3)+'  (2×Vin + 尖峰 → '+si(Vds,'V')+')'],
+        ['原边峰值电流', si(Ipri,'A')],
+        ['副边总电流', si(Io,'A')],
+        ['副边二极管 Vr', '≥ '+si(2*Vmax/n,'V',3)],
+        ['副边二极管 平均电流', si(Io/2,'A')+' ×2'],
+        ['变压器利用率', 'D 可到 0.9 (双端驱动)']
+      ],
+      waves:[
+        {title:'原边电流 (推挽交替)', type:'pushpull', D:Dmax, Ip:Ipri, f:f, ylab:'A'},
+        {title:'MOSFET Vds (2Vin)', type:'sw', D:Dmax, V:2*Vmax, f:f, ylab:'V'}
+      ],
+      note:'推挽两个 MOSFET <b>交替导通</b>，变压器双向励磁，利用率高。致命风险是<b>偏磁/磁通不平衡</b>，需加隔直电容或电流模式双环控制。'
+    };
+  }
+};
+
+/* ---------- 半桥 Half-Bridge ---------- */
+TOPO.halfbridge = {
+  name:'半桥', tag:'HB', group:'隔离桥式',
+  icon:'⌐',
+  fields: baseFields([
+    {k:'nps', label:'匝比 Np:Ns', u:'', def:0.64},
+    {k:'vo_d', label:'二极管压降', u:'V', def:0.7}
+  ]),
+  calc:function(p){
+    var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
+    var n=p.nps, Vd=p.vo_d;
+    var Dmax=n*(Vo+Vd)/(Vmin/2);
+    var Vds=Vmax*1.15;
+    var Ipri=Io*Vo/(0.9*(Vmin/2));
+    return {
+      kpis:[
+        {k:'占空比 D', v:(Dmax*100).toFixed(1), u:'% max', hi:true},
+        {k:'MOSFET 应力', v:si(Vmax,'V'), u:'≥', hi:true},
+        {k:'原边电流', v:si(Ipri,'A')},
+        {k:'Np:Ns', v:n.toFixed(1)}
+      ],
+      rows:[
+        ['每半周占空比 D', (Dmax*100).toFixed(2)+' % '+(Dmax>0.5?'⚠ 需 <0.5':'✓')],
+        ['匝比 Np:Ns', n.toFixed(2)],
+        ['原边有效电压', si(Vmin/2,'V')+' ~ '+si(Vmax/2,'V')],
+        ['MOSFET Vds 应力', '≥ '+si(Vmax,'V',3)+'  (仅 1×Vin，选 '+si(Vds,'V')+')'],
+        ['原边峰值电流', si(Ipri,'A')],
+        ['隔直电容 Cb', '谐振频率 << fsw，容值需大'],
+        ['副边二极管 Vr', '≥ '+si(Vmax/n,'V',3)],
+        ['副边二极管 平均电流', si(Io,'A')]
+      ],
+      waves:[
+        {title:'原边电流 (双向)', type:'pushpull', D:Dmax, Ip:Ipri, f:f, ylab:'A'},
+        {title:'MOSFET Vds (1×Vin)', type:'sw', D:Dmax, V:Vmax, f:f, ylab:'V'}
+      ],
+      note:'半桥只需<b>1×Vin</b> 器件耐压，原边电压为 Vin/2，需大容量<b>隔直电容</b>。适合中高功率、高压输入。'
+    };
+  }
+};
+
+/* ---------- 全桥 Full-Bridge ---------- */
+TOPO.fullbridge = {
+  name:'全桥', tag:'FB', group:'隔离桥式',
+  icon:'⊞',
+  fields: baseFields([
+    {k:'nps', label:'匝比 Np:Ns', u:'', def:1.3},
+    {k:'vo_d', label:'二极管压降', u:'V', def:0.7}
+  ]),
+  calc:function(p){
+    var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
+    var n=p.nps, Vd=p.vo_d;
+    var Dmax=n*(Vo+Vd)/Vmin;
+    var Ipri=Io*Vo/(0.9*Vmin);
+    return {
+      kpis:[
+        {k:'占空比 D', v:(Dmax*100).toFixed(1), u:'% max', hi:true},
+        {k:'MOSFET 应力', v:si(Vmax,'V'), u:'≥', hi:true},
+        {k:'原边电流', v:si(Ipri,'A')},
+        {k:'Np:Ns', v:n.toFixed(1)}
+      ],
+      rows:[
+        ['每半周占空比 D', (Dmax*100).toFixed(2)+' % '+(Dmax>0.5?'⚠ 需 <0.5':'✓')],
+        ['匝比 Np:Ns', n.toFixed(2)],
+        ['原边电压', si(Vmin,'V')+' ~ '+si(Vmax,'V')+' (全 Vin)'],
+        ['MOSFET Vds 应力', '≥ '+si(Vmax,'V',3)+'  (1×Vin)'],
+        ['原边峰值电流', si(Ipri,'A')],
+        ['MOSFET 数量', '4 个，对角线交替导通'],
+        ['副边二极管 Vr', '≥ '+si(Vmax/n,'V',3)],
+        ['副边二极管 平均电流', si(Io,'A')]
+      ],
+      waves:[
+        {title:'原边电流 (双向)', type:'pushpull', D:Dmax, Ip:Ipri, f:f, ylab:'A'},
+        {title:'变压器原边电压 (±Vin)', type:'bipolar', D:Dmax, V:Vmax, f:f, ylab:'V'}
+      ],
+      note:'全桥变压器获得<b>完整 ±Vin</b>，功率最大(>500W 至 kW)。需注意<b>直通(shoot-through)</b>保护与占空比丢失问题，常用移相全桥实现软开关。'
+    };
+  }
+};
+
+/* ---------- LLC ---------- */
+TOPO.llc = {
+  name:'LLC 谐振', tag:'LL', group:'隔离谐振',
+  icon:'∿',
+  fields: baseFields([
+    {k:'nps', label:'匝比 Np:Ns', u:'', def:2.3, hint:'Np/Ns ≈ Vin_nom/(2·Vo)'},
+    {k:'vo_d', label:'二极管压降', u:'V', def:0.7},
+    {k:'ln', label:'电感比 Ln=Lm/Lr', u:'', def:5, hint:'3~10'},
+    {k:'qmax', label:'Qmax (满载)', u:'', def:0.4, hint:'0.2~0.5'}
+  ]),
+  calc:function(p){
+    var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
+    var n=p.nps, Vd=p.vo_d, Ln=p.ln||5, Q=p.qmax||0.4;
+    var Rac=8/Math.PI/Math.PI*(Vo+Vd)*(Vo+Vd)/(Vo*Io);
+    var fr=f; // 设开关频率在谐振点附近
+    var Lr=Rac*Q/(2*Math.PI*fr);
+    var Cr=Rac*Q/(2*Math.PI*fr);
+    var Lm=Ln*Lr;
+    var fr1=1/(2*Math.PI*Math.sqrt(Lr*Cr));
+    var Mg_min=2*n*(Vo+Vd)/Vmax;
+    var Mg_max=2*n*(Vo+Vd)/Vmin;
+    return {
+      kpis:[
+        {k:'谐振电感 Lr', v:si(Lr,'H'), hi:true},
+        {k:'谐振电容 Cr', v:si(Cr,'F'), hi:true},
+        {k:'励磁电感 Lm', v:si(Lm,'H')},
+        {k:'谐振频率 fr', v:si(fr1,'Hz')}
+      ],
+      rows:[
+        ['匝比 Np:Ns', n.toFixed(2)],
+        ['等效负载 Rac', si(Rac,'Ω')],
+        ['品质因数 Q', Q.toFixed(2)],
+        ['电感比 Ln = Lm/Lr', Ln.toFixed(1)],
+        ['谐振电感 Lr', si(Lr,'H')],
+        ['谐振电容 Cr', si(Cr,'F')],
+        ['励磁电感 Lm', si(Lm,'H')],
+        ['谐振频率 fr', si(fr1,'Hz')],
+        ['增益需求 Mg', Mg_min.toFixed(3)+' ~ '+Mg_max.toFixed(3)],
+        ['开关频率范围', 'fsw 应跨过 fr，典型 0.5fr ~ 1.3fr'],
+        ['MOSFET Vds 应力', '≥ '+si(Vmax,'V',3)+'  (1×Vin，ZVS)'],
+        ['副边二极管 Vr', '≥ '+si(2*Vo*1.2,'V',3)]
+      ],
+      waves:[
+        {title:'谐振槽电流 (正弦)', type:'sine', Ip:2*Math.PI*Q*Io/n, f:f, ylab:'A'},
+        {title:'MOSFET Vds (半桥方波)', type:'sw', D:0.5, V:Vmax, f:f, ylab:'V'}
+      ],
+      note:'LLC 通过<b>调频</b>调压，可全负载 <b>ZVS</b>。增益曲线要避开容性区。<b>Mg</b> 表示功率级所需电压增益(需在 Gmax 曲线内)。本工具给出常规设计点，精确增益曲线建议配合仿真。'
+    };
+  }
+};
+
+/* ============ 状态 ============ */
+var state = { topo:null, params:{} };
+var calcOut = null;
+
+/* ============ 取 CSS 变量 ============ */
+function cssv(n){ return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+
+/* ============ 侧栏 ============ */
+function buildSide(){
+  var groups = {};
+  Object.keys(TOPO).forEach(function(id){
+    var t = TOPO[id];
+    (groups[t.group] = groups[t.group]||[]).push(id);
+  });
+  var h = '';
+  Object.keys(groups).forEach(function(g){
+    h += '<h4>'+g+'</h4>';
+    groups[g].forEach(function(id){
+      var t = TOPO[id];
+      h += '<div class="topo" data-id="'+id+'"><span class="ic">'+t.tag+'</span><span>'+t.name+'</span></div>';
+    });
+  });
+  h += '<div class="sideHint" style="margin:14px 8px;font-size:11px;line-height:1.7;color:var(--fg2)">' +
+       '💡 点击拓扑即可开始<br>输入会在右侧实时计算</div>';
+  document.getElementById('side').innerHTML = h;
+  document.querySelectorAll('.topo').forEach(function(el){
+    el.addEventListener('click', function(){ selectTopo(el.dataset.id); });
+  });
+}
+
+/* ============ 选择拓扑 ============ */
+function selectTopo(id){
+  state.topo = id;
+  document.querySelectorAll('.topo').forEach(function(el){
+    el.classList.toggle('on', el.dataset.id===id);
+  });
+  var t = TOPO[id];
+  document.getElementById('topoTitle').textContent = t.name;
+  document.getElementById('topoGroup').textContent = t.group;
+
+  // 参数默认值（统一存基本单位，带 scale 的字段乘上换算系数）
+  var p = {};
+  t.fields.forEach(function(f){ p[f.k] = f.scale ? f.def*f.scale : f.def; });
+  // 若之前该拓扑有保存参数则恢复
+  if(state.params[id]){
+    Object.keys(state.params[id]).forEach(function(k){ if(k in p) p[k]=state.params[id][k]; });
+  }
+  state.cur = p;
+
+  // 渲染输入
+  var h = '';
+  t.fields.forEach(function(f){
+    var type = f.type || 'number';
+    var shown = f.scale ? p[f.k]/f.scale : p[f.k];
+    h += '<div class="field"><label title="'+(f.hint||'')+'">'+f.label+'</label>'+
+         '<div class="wrap"><input data-k="'+f.k+'" type="number" step="any" value="'+shown+'">'+
+         '<span class="u">'+(f.u||'—')+'</span></div></div>';
+  });
+  document.getElementById('inputs').innerHTML = h;
+  document.querySelectorAll('#inputs input').forEach(function(inp){
+    inp.addEventListener('input', function(){
+      var k = inp.dataset.k;
+      var f = t.fields.find(function(x){return x.k===k;});
+      var v = parseFloat(inp.value);
+      if(isNaN(v)) { return; }
+      if(f.scale) v = v*f.scale;
+      state.cur[k] = v;
+      state.params[id] = state.cur;
+      runCalc();
+    });
+  });
+  runCalc();
+}
+
+/* ============ 计算 ============ */
+function runCalc(){
+  if(!state.topo) return;
+  var t = TOPO[state.topo];
+  var p = state.cur;
+  // 校验必填
+  var bad=[];
+  t.fields.forEach(function(f){
+    if(typeof p[f.k]!=='number' || !isFinite(p[f.k])) bad.push(f.label);
+  });
+  if(bad.length){
+    document.getElementById('results').innerHTML = '<div class="empty">请填写：'+bad.join('、')+'</div>';
+    return;
+  }
+  if(p.vin_min!==undefined && p.vin_max!==undefined && p.vin_max<p.vin_min){
+    document.getElementById('results').innerHTML = '<div class="empty">⚠ Vin 最大 必须 ≥ Vin 最小</div>';
+    return;
+  }
+  calcOut = t.calc(p);
+
+  // KPI
+  var h = '<div class="kpis">';
+  calcOut.kpis.forEach(function(k){
+    h += '<div class="kpi '+(k.hi?'hi':'')+'"><div class="k">'+k.k+'</div>'+
+         '<div class="v">'+k.v+(k.u?' <small>'+k.u+'</small>':'')+'</div></div>';
+  });
+  h += '</div>';
+
+  // 表格
+  h += '<table><thead><tr><th>参数</th><th>值</th></tr></thead><tbody>';
+  calcOut.rows.forEach(function(r){
+    h += '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';
+  });
+  h += '</tbody></table>';
+
+  // 波形
+  h += '<div class="sep"></div><h3 style="margin:2px 0 10px">关键波形</h3><div class="waves">';
+  calcOut.waves.forEach(function(w,i){
+    h += '<div class="wavebox"><h5>'+w.title+'</h5><canvas id="wv'+i+'" height="120"></canvas></div>';
+  });
+  h += '</div>';
+
+  // 备注
+  h += '<div class="note"><b>注意：</b>'+calcOut.note+'</div>';
+
+  // 环路补偿(Bode) — 仅对提供 comp 数据的拓扑显示
+  if(calcOut.comp){
+    var c = calcCompData(calcOut.comp);
+    bodeState = c;
+    h += '<div class="sep"></div><h3 style="margin:2px 0 10px">环路补偿 (Type-II) · 幅频 / 相频</h3>';
+    h += '<div class="kpis" style="margin-bottom:10px">'+
+         '<div class="kpi"><div class="k">穿越频率 fc</div><div class="v">'+si(c.fc,'Hz')+'</div></div>'+
+         '<div class="kpi"><div class="k">相位裕度 PM</div><div class="v" style="color:'+(c.pm>=45?'var(--ok)':'var(--bad)')+'">'+c.pm.toFixed(0)+' <small>°</small></div></div>'+
+         '<div class="kpi"><div class="k">主极点 fp1</div><div class="v">'+si(c.fp1,'Hz')+'</div></div>'+
+         '<div class="kpi"><div class="k">零点 fz / 极点 fp</div><div class="v" style="font-size:14px">'+si(c.fz,'Hz')+' / '+si(c.fp,'Hz')+'</div></div>'+
+         '</div>';
+    if(c.fc > c.fp1*1.2){
+      h += '<div class="note" style="border-color:var(--bad)"><b style="color:var(--bad)">⚠ fc 高于 LC 双极点 fp1：</b>此时 LC 极点已完成 -180° 翻转，Type-II 单零点补偿无法提供足够相位裕度。建议把 fc 降到 fp1 以下（推荐 fc ≤ 0.2·fp1），或改用电流模式控制 / Type-III 补偿。</div>';
+    }
+    h += '<div class="waves"><div class="wavebox"><h5>幅频响应</h5><canvas id="bodeMag" height="130"></canvas></div>'+
+         '<div class="wavebox"><h5>相频响应</h5><canvas id="bodePhase" height="130"></canvas></div></div>';
+  }
+
+  document.getElementById('results').innerHTML = h;
+  document.getElementById('resultMeta').textContent = 'Vin '+p.vin_min+'~'+p.vin_max+'V · Vout '+p.vout+'V · '+p.iout+'A';
+
+  // 绘制波形 + 原理图
+  requestAnimationFrame(function(){
+    calcOut.waves.forEach(function(w,i){
+      drawWave(document.getElementById('wv'+i), w);
+    });
+    if(calcOut.comp && bodeState){
+      drawBode(document.getElementById('bodeMag'), bodeState.pts, 'mag');
+      drawBode(document.getElementById('bodePhase'), bodeState.pts, 'phase');
+    }
+    drawSchematic();
+  });
+}
+var bodeState=null;
+
+/* ============ 波形绘制 ============ */
+function setupCanvas(cv){
+  var dpr = window.devicePixelRatio||1;
+  var w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w*dpr; cv.height = h*dpr;
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx:ctx, w:w, h:h};
+}
+
+function drawWave(cv, w){
+  if(!cv) return;
+  var o = setupCanvas(cv), ctx=o.ctx, W=o.w, H=o.h;
+  var padL=36, padR=10, padT=10, padB=20;
+  var iw=W-padL-padR, ih=H-padT-padB;
+  ctx.clearRect(0,0,W,H);
+
+  // 计算样本：2-3 个开关周期
+  var periods=2.5, N=240;
+  var xs=[], ys=[], ymin=Infinity, ymax=-Infinity;
+  for(var i=0;i<N;i++){
+    var t = i/(N-1);
+    var cyc = (t*periods)%1; // 每周期相位
+    // 周期内构造：一个周期含 上升/导通/下降/关断
+    var periodIdx = Math.floor(t*periods);
+    var v;
+    switch(w.type){
+      case 'trap': case 'sw': {
+        // 梯形：D 导通(升到峰)，1-D 回落到谷
+        var D = w.D;
+        var rise = Math.min(D*0.15,0.06);
+        var fall = Math.min((1-D)*0.15,0.06);
+        if(cyc < rise){ v = lerp(w.Iv!==undefined?w.Iv:0, w.Ip!==undefined?w.Ip:(w.V||0), cyc/rise); }
+        else if(cyc < D){ v = (w.Ip!==undefined?w.Ip:(w.V||0)); }
+        else if(cyc < D+fall){ v = lerp(w.Ip!==undefined?w.Ip:(w.V||0), w.Iv!==undefined?w.Iv:0, (cyc-D)/fall); }
+        else { v = (w.Iv!==undefined?w.Iv:0); }
+        if(w.type==='sw'){ v = cyc<D ? (w.V||0) : 0; }
+        break;
+      }
+      case 'flysw': {
+        var D=w.D; var spike=0.12;
+        if(cyc<D){ v=0; }
+        else if(cyc<D+spike){ v = w.Vsp * (1-(cyc-D)/spike) + w.V*(cyc-D)/spike; }
+        else { v=w.V; }
+        break;
+      }
+      case 'pushpull': {
+        var c=(t*periods)%1, per=Math.floor(t*periods);
+        var D=Math.min(w.D,0.48);
+        var seg=c%(0.5);
+        if(seg<D){ v = (per%2? -w.Ip : w.Ip); }
+        else { v = 0; }
+        break;
+      }
+      case 'bipolar': {
+        var c2=(t*periods)%1, per2=Math.floor(t*periods);
+        var D2=Math.min(w.D,0.48);
+        var seg2=c2%0.5;
+        if(seg2<D2){ v = (per2%2? -w.V : w.V); } else { v=0; }
+        break;
+      }
+      case 'sine': {
+        if(cyc<0.5){ v = w.Ip*Math.sin(cyc*2*Math.PI/0.9); } else { v = 0; }
+        // 实际是全波整流后的近似
+        v = Math.abs(w.Ip*Math.sin(t*periods*2*Math.PI*0.9));
+        break;
+      }
+      default: v=0;
+    }
+    xs.push(t);
+    ys.push(v);
+    ymin=Math.min(ymin,v); ymax=Math.max(ymax,v);
+  }
+  // 轴范围
+  if(!isFinite(ymin)) ymin=0;
+  if(!isFinite(ymax)) ymax=1;
+  var pad=(ymax-ymin)*0.12||1;
+  var ylo=Math.min(0,ymin)-pad*0.3, yhi=ymax+pad;
+  if(w.type==='bipolar'||w.type==='pushpull'){ yhi=Math.max(Math.abs(ymin),Math.abs(ymax))*1.15; ylo=-yhi; }
+
+  function X(t){ return padL + t*iw; }
+  function Y(v){ return padT + ih - (v-ylo)/(yhi-ylo)*ih; }
+
+  // 网格
+  ctx.strokeStyle = cssv('--grid'); ctx.lineWidth=1;
+  for(var g=0;g<=4;g++){
+    var yy=padT+ih*g/4;
+    ctx.beginPath(); ctx.moveTo(padL,yy); ctx.lineTo(padL+iw,yy); ctx.stroke();
+  }
+  for(var gx=0;gx<=4;gx++){
+    var xx=padL+iw*gx/4;
+    ctx.beginPath(); ctx.moveTo(xx,padT); ctx.lineTo(xx,padT+ih); ctx.stroke();
+  }
+  // 零线(若跨越)
+  if(ylo<0 && yhi>0){
+    ctx.strokeStyle=cssv('--axis'); ctx.setLineDash([4,4]); ctx.beginPath();
+    ctx.moveTo(padL,Y(0)); ctx.lineTo(padL+iw,Y(0)); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // 曲线
+  ctx.strokeStyle = cssv('--accent'); ctx.lineWidth=2; ctx.lineJoin='round';
+  ctx.beginPath();
+  for(var k=0;k<N;k++){
+    var px=X(xs[k]), py=Y(ys[k]);
+    if(k===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+  // 填充
+  ctx.lineTo(X(1),Y(0)); ctx.lineTo(X(0),Y(0)); ctx.closePath();
+  ctx.fillStyle = cssv('--accent')+'22'; ctx.fill();
+
+  // 轴标签
+  ctx.fillStyle=cssv('--fg2'); ctx.font='10px Segoe UI';
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  ctx.fillText(si(yhi,w.ylab||'',2), padL-5, padT+4);
+  ctx.fillText(si(ylo,w.ylab||'',2), padL-5, padT+ih-4);
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  ctx.fillText('t', padL+iw/2, padT+ih+5);
+
+}
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+/* ============ 原理示意图 ============ */
+/* 拓扑框图定义
+   - box 坐标/尺寸为 0..1 比例，映射到绘图区
+   - 连线端点必须落在方块边中点（或端子）上
+*/
+var SCH = {};
+
+/* 辅助：生成方块的四个连接点 */
+function _p(b){
+  return {
+    l:[b.x, b.y+b.h/2], r:[b.x+b.w, b.y+b.h/2],
+    t:[b.x+b.w/2, b.y], b:[b.x+b.w/2, b.y+b.h],
+    cx:b.x+b.w/2, cy:b.y+b.h/2
+  };
+}
+function _w(a,b){ return [a[0],a[1],b[0],b[1]]; }
+
+/* 统一个各拓扑的通用右侧输出段 */
+function _output(L, C, D1, dx){
+  // L 右 → 输出节点 → C 上极板 ; C 下极板接地 ; 输出端子
+  var lp=_p(L), cp=_p(C), dp=_p(D1);
+  return {
+    wires:[ _w(dp.r, lp.l), _w(lp.r, cp.l) ],
+    gnd:[ [cp.cx, cp.b[1], cp.cx, 0.99] ]
+  };
+}
+
+/* ---------- Buck ---------- */
+(function(){
+  var Q={x:.22,y:.36,w:.09,h:.28,t:'Q',hl:1};
+  var D={x:.31,y:.72,w:.09,h:.16,t:'D'};
+  var L={x:.42,y:.36,w:.13,h:.26,t:'L'};
+  var C={x:.64,y:.36,w:.06,h:.42,t:'C'};
+  var qp=_p(Q), dp=_p(D), lp=_p(L), cp=_p(C);
+  SCH.buck={
+    boxes:[Q,D,L,C],
+    wires:[
+      [0.02, qp.l[1], qp.l[0], qp.l[1]],          // Vin→Q
+      _w(qp.r, lp.l),                              // Q→L
+      _w(dp.t, [qp.cx, dp.t[1]]),                  // 开关节点→D顶
+      [qp.cx, qp.l[1], qp.cx, dp.t[1]],            // 竖线连到D
+      _w(lp.r, cp.l),                              // L→C
+      [cp.l[0], cp.l[1], 0.98, cp.l[1]]            // C→Vout
+    ],
+    gnd:[[qp.cx, dp.b[1], qp.cx, 0.99],[cp.cx, cp.b[1], cp.cx, 0.99]],
+    ports:[{t:'Vin',x:.02,y:qp.l[1],side:'l'},{t:'Vout',x:.98,y:cp.l[1],side:'r'}],
+    name:'Buck 降压'
+  };
+})();
+
+/* ---------- Boost ---------- */
+(function(){
+  var L={x:.18,y:.36,w:.13,h:.26,t:'L'};
+  var Q={x:.40,y:.36,w:.09,h:.28,t:'Q',hl:1};
+  var D={x:.40,y:.12,w:.09,h:.16,t:'D'};
+  var C={x:.72,y:.36,w:.06,h:.42,t:'C'};
+  var lp=_p(L), qp=_p(Q), dp=_p(D), cp=_p(C);
+  SCH.boost={
+    boxes:[L,Q,D,C],
+    wires:[
+      [0.02,lp.l[1], lp.l[0],lp.l[1]],
+      _w(lp.r, qp.l),
+      [qp.cx, qp.l[1], qp.cx, dp.b[1]],            // SW节点向上到D
+      _w(dp.t, [dp.cx, 0.08]),
+      [dp.cx, dp.t[1], cp.l[0], dp.t[1]],          // D→C
+      [cp.l[0], cp.l[1], 0.98, cp.l[1]]
+    ],
+    gnd:[[qp.cx, qp.b[1], qp.cx, 0.99],[cp.cx, cp.b[1], cp.cx, 0.99]],
+    ports:[{t:'Vin',x:.02,y:lp.l[1],side:'l'},{t:'Vout',x:.98,y:cp.l[1],side:'r'}],
+    name:'Boost 升压'
+  };
+})();
+
+/* ---------- Buck-Boost ---------- */
+(function(){
+  var L1={x:.14,y:.36,w:.13,h:.26,t:'L1'};
+  var Q={x:.36,y:.36,w:.09,h:.28,t:'Q',hl:1};
+  var D={x:.56,y:.66,w:.10,h:.16,t:'D'};
+  var L2={x:.56,y:.36,w:.13,h:.26,t:'L2'};
+  var C={x:.80,y:.36,w:.06,h:.42,t:'C'};
+  var l1=_p(L1), qp=_p(Q), dp=_p(D), l2=_p(L2), cp=_p(C);
+  SCH.buckboost={
+    boxes:[L1,Q,L2,D,C],
+    wires:[
+      [0.02,l1.l[1], l1.l[0],l1.l[1]],
+      _w(l1.r, qp.l),
+      _w(qp.r, l2.l),
+      [l2.cx, l2.b[1], dp.t[0], dp.t[1]],        // L2下→D顶? 不对
+      _w(l2.r, cp.l),
+      [cp.l[0], 0.12, cp.l[0], cp.l[1]],
+      [cp.l[0], 0.12, 0.98, 0.12]
+    ],
+    gnd:[[qp.cx, qp.b[1], qp.cx, 0.99],[dp.cx, dp.b[1], dp.cx, 0.99],[cp.cx, cp.b[1], cp.cx, 0.99]],
+    ports:[{t:'Vin',x:.02,y:l1.l[1],side:'l'},{t:'Vout',x:.98,y:0.12,side:'r'}],
+    name:'Buck-Boost 反相'
+  };
+})();
+
+/* ---------- SEPIC ---------- */
+(function(){
+  var L1={x:.10,y:.36,w:.12,h:.26,t:'L1'};
+  var Q={x:.28,y:.36,w:.08,h:.28,t:'Q',hl:1};
+  var Cc={x:.42,y:.36,w:.08,h:.24,t:'Cc'};
+  var L2={x:.56,y:.36,w:.12,h:.26,t:'L2'};
+  var D={x:.52,y:.10,w:.10,h:.16,t:'D'};
+  var Co={x:.86,y:.36,w:.06,h:.42,t:'C'};
+  var l1=_p(L1), qp=_p(Q), cc=_p(Cc), l2=_p(L2), dp=_p(D), co=_p(Co);
+  SCH.sepic={
+    boxes:[L1,Q,Cc,L2,D,Co],
+    wires:[
+      [0.02,l1.l[1], l1.l[0],l1.l[1]],
+      _w(l1.r, qp.l),
+      _w(qp.r, cc.l),
+      _w(cc.r, l2.l),
+      _w(l2.r, co.l),
+      _w(dp.r, [co.cx, dp.r[1]]),
+      [co.cx, dp.r[1], co.cx, co.t[1]]
+    ],
+    gnd:[[qp.cx, qp.b[1], qp.cx, 0.99],[dp.cx, dp.b[1], dp.cx, 0.99],[l2.cx, l2.b[1], l2.cx, 0.99],[co.cx, co.b[1], co.cx, 0.99]],
+    ports:[{t:'Vin',x:.02,y:l1.l[1],side:'l'},{t:'Vout',x:.98,y:.20,side:'r'}],
+    name:'SEPIC'
+  };
+})();
+
+/* ---------- Ćuk ---------- */
+(function(){
+  var L1={x:.10,y:.36,w:.12,h:.26,t:'L1'};
+  var Q={x:.28,y:.36,w:.08,h:.28,t:'Q',hl:1};
+  var Cc={x:.42,y:.36,w:.08,h:.24,t:'Cc'};
+  var D={x:.40,y:.70,w:.10,h:.16,t:'D'};
+  var L2={x:.56,y:.36,w:.12,h:.26,t:'L2'};
+  var Co={x:.86,y:.36,w:.06,h:.42,t:'C'};
+  var l1=_p(L1), qp=_p(Q), cc=_p(Cc), dp=_p(D), l2=_p(L2), co=_p(Co);
+  SCH.cuk={
+    boxes:[L1,Q,Cc,L2,D,Co],
+    wires:[
+      [0.02,l1.l[1], l1.l[0],l1.l[1]],
+      _w(l1.r, qp.l),
+      _w(qp.r, cc.l),
+      _w(cc.r, l2.l),
+      _w(l2.r, co.l),
+      [qp.cx, qp.b[1], dp.t[0], dp.t[1]],
+      [co.cx, dp.b[1], co.cx, co.b[1]]
+    ],
+    gnd:[[dp.cx, dp.b[1], dp.cx, 0.99],[l2.cx, l2.b[1], l2.cx, 0.99],[co.cx, co.b[1], co.cx, 0.99]],
+    ports:[{t:'Vin',x:.02,y:l1.l[1],side:'l'},{t:'Vout',x:.98,y:.20,side:'r'}],
+    name:'Ćuk 反相'
+  };
+})();
+
+/* ---------- 反激 ---------- */
+(function(){
+  var T={x:.24,y:.30,w:.12,h:.34,t:'T',hl:1};
+  var Q={x:.44,y:.56,w:.09,h:.28,t:'Q',hl:1};
+  var D={x:.62,y:.16,w:.10,h:.16,t:'D'};
+  var C={x:.82,y:.16,w:.06,h:.34,t:'C'};
+  var tp=_p(T), qp=_p(Q), dp=_p(D), cp=_p(C);
+  SCH.flyback={
+    boxes:[T,Q,D,C],
+    wires:[
+      [0.02, tp.t[1], tp.t[0], tp.t[1]],           // Vin→T原边上端
+      [tp.t[0], tp.t[1], tp.t[0], 0.24],
+      [tp.cx, 0.24, tp.cx, tp.t[1]],               // 引入
+      [tp.b[0], tp.b[1], qp.l[0], qp.l[1]],        // T原边下端→Q
+      _w(dp.l, [tp.r[0], dp.l[1]]),                // 副边上端→D
+      [tp.r[0], tp.t[1], tp.r[0], 0.24],
+      [tp.cx, 0.24, tp.r[0], 0.24],
+      _w(dp.r, cp.l),
+      [cp.l[0], 0.12, cp.l[0], cp.l[1]],
+      [cp.l[0], 0.12, 0.98, 0.12]
+    ],
+    gnd:[[qp.cx, qp.b[1], qp.cx, 0.99],[cp.cx, cp.b[1], cp.cx, 0.99]],
+    ports:[{t:'Vin',x:.02,y:tp.t[1],side:'l'},{t:'Vout',x:.98,y:0.12,side:'r'}],
+    name:'反激 Flyback'
+  };
+})();
+
+/* ---------- 正激 ---------- */
+(function(){
+  var T={x:.22,y:.34,w:.12,h:.32,t:'T',hl:1};
+  var Q={x:.40,y:.56,w:.09,h:.26,t:'Q',hl:1};
+  var D={x:.60,y:.34,w:.06,h:.18,t:'D1'};
+  var Dr={x:.22,y:.04,w:.10,h:.16,t:'Dr'};
+  var L={x:.72,y:.34,w:.12,h:.22,t:'L'};
+  var C={x:.90,y:.26,w:.05,h:.34,t:'C'};
+  var tp=_p(T), qp=_p(Q), dp=_p(D), lp=_p(L), cp=_p(C), dr=_p(Dr);
+  SCH.forward={
+    boxes:[T,Q,D,Dr,L,C],
+    wires:[
+      [0.02, tp.t[1], tp.t[0], tp.t[1]],
+      [tp.t[0], tp.t[1], tp.t[0], 0.30],
+      [tp.b[0], tp.b[1], qp.l[0], qp.l[1]],
+      _w(dp.l, [tp.r[0], dp.l[1]]),
+      _w(dp.r, lp.l),
+      _w(lp.r, cp.l),
+      [cp.l[0], 0.12, cp.l[0], cp.l[1]],
+      [cp.l[0], 0.12, 0.98, 0.12],
+      [tp.cx, tp.t[1], tp.cx, 0.04],               // 复位绕组
+      _w(dr.r, [tp.cx+0.09, 0.04])
+    ],
+    gnd:[[qp.cx, qp.b[1], qp.cx, 0.99],[lp.cx, lp.b[1], lp.cx, 0.99],[cp.cx, cp.b[1], cp.cx, 0.99]],
+    ports:[{t:'Vin',x:.02,y:tp.t[1],side:'l'},{t:'Vout',x:.98,y:0.12,side:'r'}],
+    name:'正激 Forward'
+  };
+})();
+
+/* ---------- 桥式通用 ---------- */
+function bridge(nQ, name){
+  var Q1={x:.06,y:.24,w:.07,h:.16,t:'Q1',hl:1};
+  var Q2={x:.06,y:.56,w:.07,h:.16,t:'Q2',hl:1};
+  var Q3={x:.16,y:.24,w:.07,h:.16,t:'Q3',hl:1};
+  var Q4={x:.16,y:.56,w:.07,h:.16,t:'Q4',hl:1};
+  var T ={x:.32,y:.30,w:.12,h:.34,t:'T',hl:1};
+  var D1={x:.56,y:.28,w:.06,h:.16,t:'D1'};
+  var D2={x:.56,y:.56,w:.06,h:.16,t:'D2'};
+  var L ={x:.70,y:.40,w:.12,h:.22,t:'L'};
+  var C ={x:.90,y:.28,w:.05,h:.34,t:'C'};
+  var boxes, wires, gnd;
+  var q1=_p(Q1), q2=_p(Q2), q3=_p(Q3), q4=_p(Q4);
+  var tp=_p(T), d1=_p(D1), d2=_p(D2), lp=_p(L), cp=_p(C);
+  if(nQ===4){
+    boxes=[Q1,Q2,Q3,Q4,T,D1,D2,L,C];
+    wires=[
+      [0.01, tp.t[1]-0.12, q1.l[0], q1.l[1]],
+      [0.01, 0.90, q2.l[0], q2.l[1]],
+      [q1.r[0], q1.r[1], q3.l[0], q3.l[1]],
+      [q2.r[0], q2.r[1], q4.l[0], q4.l[1]],
+      [q3.r[0], q3.r[1], tp.t[0], tp.t[1]],
+      [q4.r[0], q4.r[1], tp.b[0], tp.b[1]],
+      _w(d1.l, [tp.r[0], d1.l[1]]),
+      _w(d2.l, [tp.r[0], d2.l[1]]),
+      _w(d1.r, lp.l), _w(d2.r, lp.l),
+      _w(lp.r, cp.l),
+      [cp.l[0], 0.12, cp.l[0], cp.l[1]],
+      [cp.l[0], 0.12, 0.98, 0.12]
+    ];
+    gnd=[[.09,.72,.09,.99],[.19,.72,.19,.99],[tp.cx,tp.b[1],tp.cx,0.99],[lp.cx,lp.b[1],lp.cx,0.99],[cp.cx,cp.b[1],cp.cx,0.99]];
+  } else {
+    boxes=[Q1,Q2,T,D1,D2,L,C];
+    wires=[
+      [0.01, 0.40, 0.01, 0.90],
+      [0.01, 0.40, q1.l[0], q1.l[1]],
+      [0.01, 0.90, q2.l[0], q2.l[1]],
+      [q1.r[0], q1.r[1], q2.l[0], q1.l[1]],
+      [q1.r[0], q1.l[1], tp.t[0], tp.t[1]],
+      [q2.r[0], q2.r[1], tp.b[0], tp.b[1]],
+      _w(d1.l, [tp.r[0], d1.l[1]]),
+      _w(d2.l, [tp.r[0], d2.l[1]]),
+      _w(d1.r, lp.l), _w(d2.r, lp.l),
+      _w(lp.r, cp.l),
+      [cp.l[0], 0.12, cp.l[0], cp.l[1]],
+      [cp.l[0], 0.12, 0.98, 0.12]
+    ];
+    gnd=[[.09,.72,.09,.99],[tp.cx,tp.b[1],tp.cx,0.99],[lp.cx,lp.b[1],lp.cx,0.99],[cp.cx,cp.b[1],cp.cx,0.99]];
+  }
+  SCH[name]={ boxes:boxes, wires:wires, gnd:gnd, name:name,
+    ports:[{t:'Vin',x:.01,y:nQ===4?tp.t[1]-0.12:0.40,side:'l'},{t:'Vout',x:.98,y:0.12,side:'r'}] };
+}
+bridge(2,'halfbridge');
+bridge(4,'fullbridge');
+
+/* 推挽（两半原边，中心抽头） */
+(function(){
+  var Q1={x:.06,y:.28,w:.07,h:.16,t:'Q1',hl:1};
+  var Q2={x:.06,y:.56,w:.07,h:.16,t:'Q2',hl:1};
+  var T ={x:.32,y:.30,w:.12,h:.34,t:'T',hl:1};
+  var D1={x:.56,y:.28,w:.06,h:.16,t:'D1'};
+  var D2={x:.56,y:.56,w:.06,h:.16,t:'D2'};
+  var L ={x:.70,y:.40,w:.12,h:.22,t:'L'};
+  var C ={x:.90,y:.28,w:.05,h:.34,t:'C'};
+  var q1=_p(Q1), q2=_p(Q2);
+  var tp=_p(T), d1=_p(D1), d2=_p(D2), lp=_p(L), cp=_p(C);
+  SCH.pushpull={
+    boxes:[Q1,Q2,T,D1,D2,L,C],
+    wires:[
+      [0.01, 0.40, 0.01, 0.28], [0.01, 0.28, q1.l[0], q1.l[1]],
+      [0.01, 0.40, q2.l[0], q2.l[1]],
+      [q1.r[0], q1.r[1], tp.t[0]-0.03, tp.t[1]],
+      [q2.r[0], q2.r[1], tp.b[0]-0.03, tp.b[1]],
+      [0.01, 0.40, tp.l[0], tp.l[1]],
+      _w(d1.l, [tp.r[0], d1.l[1]]),
+      _w(d2.l, [tp.r[0], d2.l[1]]),
+      _w(d1.r, lp.l), _w(d2.r, lp.l),
+      _w(lp.r, cp.l),
+      [cp.l[0], 0.12, cp.l[0], cp.l[1]],
+      [cp.l[0], 0.12, 0.98, 0.12]
+    ],
+    gnd:[[.09,.72,.09,.99],[tp.cx,tp.b[1],tp.cx,0.99],[lp.cx,lp.b[1],lp.cx,0.99],[cp.cx,cp.b[1],cp.cx,0.99]],
+    ports:[{t:'Vin',x:.01,y:.40,side:'l'},{t:'Vout',x:.98,y:0.12,side:'r'}],
+    name:'推挽 Push-Pull'
+  };
+})();
+
+/* ---------- LLC ---------- */
+(function(){
+  var Q1={x:.05,y:.24,w:.08,h:.16,t:'Q1',hl:1};
+  var Q2={x:.05,y:.58,w:.08,h:.16,t:'Q2',hl:1};
+  var Lr={x:.22,y:.40,w:.09,h:.18,t:'Lr'};
+  var Cr={x:.33,y:.40,w:.06,h:.18,t:'Cr'};
+  var T ={x:.46,y:.30,w:.12,h:.34,t:'T',hl:1};
+  var D1={x:.66,y:.28,w:.06,h:.16,t:'D1'};
+  var D2={x:.66,y:.56,w:.06,h:.16,t:'D2'};
+  var L ={x:.78,y:.40,w:.09,h:.20,t:'L'};
+  var C ={x:.92,y:.30,w:.04,h:.30,t:'C'};
+  var q1=_p(Q1), q2=_p(Q2), lr=_p(Lr), cr=_p(Cr), tp=_p(T), d1=_p(D1), d2=_p(D2), lp=_p(L), cp=_p(C);
+  SCH.llc={
+    boxes:[Q1,Q2,Lr,Cr,T,D1,D2,L,C],
+    wires:[
+      [0.01, q1.l[1], q1.l[0], q1.l[1]],
+      [0.01, q2.l[1], q2.l[0], q2.l[1]],
+      [0.01, q1.l[1], 0.01, q2.l[1]],
+      [q1.cx, q1.b[1], q2.cx, q2.t[1]],
+      [q1.cx, (q1.b[1]+q2.t[1])/2, lr.l[0], (q1.b[1]+q2.t[1])/2],
+      [lr.l[0], (q1.b[1]+q2.t[1])/2, lr.l[0], lr.l[1]],
+      _w(lr.r, cr.l),
+      _w(cr.r, tp.l),
+      _w(d1.l, [tp.r[0], d1.l[1]]),
+      _w(d2.l, [tp.r[0], d2.l[1]]),
+      _w(d1.r, lp.l), _w(d2.r, lp.l),
+      _w(lp.r, cp.l),
+      [cp.l[0], 0.12, cp.l[0], cp.l[1]],
+      [cp.l[0], 0.12, 0.98, 0.12]
+    ],
+    gnd:[[.09,.74,.09,.99],[tp.cx,tp.b[1],tp.cx,.99],[lp.cx,lp.b[1],lp.cx,.99],[cp.cx,cp.b[1],cp.cx,.99]],
+    ports:[{t:'Vin',x:.01,y:q1.l[1],side:'l'},{t:'Vout',x:.98,y:0.12,side:'r'}],
+    name:'LLC 谐振'
+  };
+})();
+
+function drawSchematic(){
+  var cv = document.getElementById('schematic');
+  if(!cv) return;
+  var o = setupCanvas(cv), ctx=o.ctx, W=o.w, H=o.h;
+  ctx.clearRect(0,0,W,H);
+  var line = cssv('--line'), hi = cssv('--accent'), acc2 = cssv('--accent2'), txtc = cssv('--fg2'), bg = cssv('--bg2');
+  var d = SCH[state.topo];
+  if(!d) return;
+
+  var px=16, py=8, pw=W-32, ph=H-30;
+  function X(v){ return px + v*pw; }
+  function Y(v){ return py + v*ph; }
+
+  // 连线
+  ctx.lineCap='round';
+  ctx.strokeStyle = line; ctx.lineWidth = 1.5;
+  d.wires.forEach(function(w){ ctx.beginPath(); ctx.moveTo(X(w[0]),Y(w[1])); ctx.lineTo(X(w[2]),Y(w[3])); ctx.stroke(); });
+  if(d.gnd) d.gnd.forEach(function(g){ ctx.beginPath(); ctx.moveTo(X(g[0]),Y(g[1])); ctx.lineTo(X(g[2]),Y(g[3])); ctx.stroke(); });
+
+  // 端子
+  ctx.font = '11px "Segoe UI",sans-serif'; ctx.textBaseline='middle';
+  d.ports.forEach(function(p){
+    var x=X(p.x), y=Y(p.y);
+    ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fillStyle=bg; ctx.fill();
+    ctx.strokeStyle=txtc; ctx.lineWidth=1.4; ctx.stroke();
+    ctx.fillStyle=txtc; ctx.textAlign = p.side==='l'?'left':'right';
+    ctx.fillText(p.t, x + (p.side==='l'?9:-9), y-11);
+  });
+
+  // 方块
+  d.boxes.forEach(function(b){
+    var x=X(b.x), y=Y(b.y), w=b.w*pw, h=b.h*ph;
+    ctx.fillStyle = b.hl ? 'rgba(56,189,248,.10)' : cssv('--panel2');
+    ctx.strokeStyle = b.hl ? acc2 : line;
+    ctx.lineWidth = b.hl?2:1.4;
+    roundRect(ctx, x, y, w, h, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = b.hl ? acc2 : cssv('--fg');
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.font = (b.t.length>2?'10px':'11px') + ' "Segoe UI",sans-serif';
+    ctx.fillText(b.t, x+w/2, y+h/2+0.5);
+  });
+  // 名称
+  ctx.fillStyle = txtc; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font = '11px "Segoe UI",sans-serif';
+  ctx.fillText(d.name, W/2, H-9);
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+
+/* ============ 环路补偿 / Bode（Buck 电压模式 Type-II） ============ */
+function calcCompData(c){
+  var L=c.L, Co=c.co, Resr=c.resr, Ro=c.vo/c.io, Vin=c.vin, fcWish=c.fc;
+  var kind = c.kind || 'buck';
+  var w0=1/Math.sqrt(L*Co);            // LC 双极点(rad/s)
+  var fp1=w0/(2*Math.PI);
+  var Q=Ro*Math.sqrt(Co/L);            // 双极点品质因数（Buck，近似）
+  if(Q<0.5) Q=0.5; if(Q>10) Q=10;
+  var fz_esr=1/(2*Math.PI*Resr*Co);    // ESR 零点
+  var frhp = c.rhp || Infinity;        // Boost 类 RHP 零点
+  // 功率级直流增益：Buck Gdo=Vin；Boost/BB Gdo≈Vo·(1-D)... 归一化处理
+  var Gdo = Vin;
+  function plantMag(f){
+    var x=f/fp1;
+    var m = Gdo / Math.sqrt(Math.pow(1-x*x,2)+Math.pow(x/Q,2));
+    if(isFinite(frhp)){ // RHP 零点在模上是 +20dB/dec，但相位是滞后
+      m *= Math.sqrt(1+Math.pow(f/frhp,2));
+    }
+    return m;
+  }
+  // Type-II：零点置于 fp1（或稍低），极点置于 fz_esr
+  var fz=fp1;
+  var fp=Math.min(fz_esr, fcWish*10);
+  if(fp<=fz*1.5) fp=fz*2;
+  function compMag(f,Kc){ return Kc*(fz/f)*Math.sqrt(1+Math.pow(f/fz,2))/Math.sqrt(1+Math.pow(f/fp,2)); }
+  // 求解 Kc 使 |L(fc)|=1
+  var Kc = 1/(plantMag(fcWish)*compMag(fcWish,1));
+  function totalMag(f){ return plantMag(f)*compMag(f,Kc); }
+  var fc=fcWish;
+  function totalPhase(f){
+    var x=f/fp1;
+    var ph=-Math.atan2(x/Q, 1-x*x)*180/Math.PI;   // LC 双极点
+    ph += -90;                                     // 补偿器积分
+    ph += Math.atan(f/fz)*180/Math.PI;             // 补偿零点
+    ph += -Math.atan(f/fp)*180/Math.PI;            // 补偿极点
+    if(isFinite(frhp)){ ph += -Math.atan(f/frhp)*180/Math.PI; } // RHP 零点滞后
+    return ph;
+  }
+  var fmin=5, fmax=Math.max(fz_esr*2, fcWish*30, 1e5);
+  if(isFinite(frhp)) fmax=Math.max(fmax, frhp*2);
+  var N=240, pts=[];
+  for(var i=0;i<N;i++){
+    var f=fmin*Math.pow(fmax/fmin,i/(N-1));
+    pts.push({f:f, mag:20*Math.log10(Math.max(totalMag(f),1e-9)), phase:totalPhase(f)});
+  }
+  var phFC=totalPhase(fc);
+  // 相位统一到 (-360, 0]
+  while(phFC>0) phFC-=360;
+  while(phFC<=-360) phFC+=360;
+  var pm=180+phFC;   // 相对 -180° 的裕度
+  return {fp1:fp1, fz:fz, fp:fp, fz_esr:fz_esr, Q:Q, Kc:Kc, fc:fc, pm:pm, pts:pts, fmin:fmin, fmax:fmax, rhp:frhp, kind:kind};
+}
+function drawBode(cv, pts, kind){
+  if(!cv) return;
+  var o=setupCanvas(cv), ctx=o.ctx, W=o.w, H=o.h;
+  ctx.clearRect(0,0,W,H);
+  var padL=46,padR=12,padT=10,padB=22, iw=W-padL-padR, ih=H-padT-padB;
+  var fmin=pts[0].f, fmax=pts[pts.length-1].f;
+  var vals=pts.map(function(p){return kind==="mag"?p.mag:p.phase;});
+  var lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals);
+  var pad=(hi-lo)*0.08||1; lo-=pad; hi+=pad;
+  function X(f){ return padL+Math.log10(f/fmin)/Math.log10(fmax/fmin)*iw; }
+  function Y(v){ return padT+ih-(v-lo)/(hi-lo)*ih; }
+  ctx.strokeStyle=cssv("--grid"); ctx.lineWidth=1;
+  for(var g=0;g<=4;g++){ var yy=padT+ih*g/4; ctx.beginPath();ctx.moveTo(padL,yy);ctx.lineTo(padL+iw,yy);ctx.stroke(); }
+  for(var gx=0;gx<=5;gx++){ var xx=padL+iw*gx/5; ctx.beginPath();ctx.moveTo(xx,padT);ctx.lineTo(xx,padT+ih);ctx.stroke(); }
+  if(kind==="mag"&&lo<0&&hi>0){ ctx.strokeStyle=cssv("--warn"); ctx.setLineDash([4,4]); ctx.beginPath();ctx.moveTo(padL,Y(0));ctx.lineTo(padL+iw,Y(0));ctx.stroke();ctx.setLineDash([]); }
+  if(kind==="phase"){ var p0=(lo<0&&hi>0)?0:null; if(p0!==null){ ctx.strokeStyle=cssv("--warn"); ctx.setLineDash([4,4]); ctx.beginPath();ctx.moveTo(padL,Y(0));ctx.lineTo(padL+iw,Y(0));ctx.stroke();ctx.setLineDash([]);} }
+  ctx.strokeStyle=cssv("--accent"); ctx.lineWidth=2; ctx.beginPath();
+  pts.forEach(function(p,i){ var x=X(p.f),y=Y(kind==="mag"?p.mag:p.phase); if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y); });
+  ctx.stroke();
+  ctx.fillStyle=cssv("--fg2"); ctx.font="10px Segoe UI"; ctx.textAlign="right"; ctx.textBaseline="middle";
+  ctx.fillText(hi.toFixed(0)+(kind==="mag"?" dB":"°"),padL-4,padT+5);
+  ctx.fillText(lo.toFixed(0)+(kind==="mag"?" dB":"°"),padL-4,padT+ih-3);
+  ctx.textAlign="center"; ctx.textBaseline="top";
+  ctx.fillText(si(fmin,"Hz"),padL,padT+ih+5);
+  ctx.fillText(si(fmax,"Hz"),padL+iw,padT+ih+5);
+}
+/* ============ 主题 ============ */
+document.getElementById('btnTheme').addEventListener('click', function(){
+  document.body.classList.toggle('light');
+  try{ localStorage.setItem('psd_theme', document.body.classList.contains('light')?'light':'dark'); }catch(e){}
+  if(calcOut) runCalc();
+});
+
+/* ============ 保存 / 载入 ============ */
+function encodeState(){
+  var o={t:state.topo,p:{}};
+  TOPO[state.topo].fields.forEach(function(f){
+    var v=state.cur[f.k];
+    if(typeof v==='number') o.p[f.k]= v;
+  });
+  // 参数按序数组化，缩短链接
+  var arr=TOPO[state.topo].fields.map(function(f){return state.cur[f.k];});
+  return JSON.stringify({t:state.topo,a:arr});
+}
+document.getElementById('btnSave').addEventListener('click', function(){
+  if(!state.topo){ alert('请先选择拓扑'); return; }
+  // 生成可分享链接（参数编码进 hash），任何设备打开即还原
+  var packed = encodeState();
+  var link = location.origin + location.pathname + '#s=' + encodeURIComponent(btoa(packed));
+  // 复制到剪贴板
+  copyText(link, function(ok){
+    if(ok){ toast('✅ 分享链接已复制，粘贴到公众号/聊天即可'); }
+    else { prompt('复制此链接分享（含当前全部参数）：', link); }
+  });
+});
+function copyText(t, cb){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(function(){cb(true);},function(){cb(false);});
+  } else {
+    var ta=document.createElement('textarea'); ta.value=t;
+    ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta);
+    ta.select(); var ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta); cb(ok);
+  }
+}
+function toast(msg){
+  var d=document.createElement('div');
+  d.textContent=msg;
+  d.style.cssText='position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(20,30,50,.95);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,.4);max-width:80%;text-align:center';
+  document.body.appendChild(d);
+  setTimeout(function(){ d.style.transition='opacity .4s'; d.style.opacity='0'; setTimeout(function(){d.remove();},400); }, 2000);
+}
+
+document.getElementById('btnLoad').addEventListener('click', function(){
+  var s = prompt('粘贴分享链接，或直接粘贴 JSON 参数：', '');
+  if(!s) return;
+  applyShared(s);
+});
+function applyShared(str){
+  str = str.trim();
+  try{
+    var payload;
+    if(str.indexOf('#s=')>=0) str = decodeURIComponent(str.split('#s=')[1]);
+    if(/^[A-Za-z0-9+/=]+$/.test(str)){ payload = atob(str); } else { payload = str; }
+    var d = JSON.parse(payload);
+    var id = d.t || d.topo;
+    if(!TOPO[id]) throw new Error('无效拓扑');
+    selectTopo(id);
+    if(d.a && Array.isArray(d.a)){
+      TOPO[id].fields.forEach(function(f,i){ if(d.a[i]!==undefined) state.cur[f.k]=d.a[i]; });
+    } else if(d.params){ Object.keys(d.params).forEach(function(k){ if(k in state.cur) state.cur[k]=d.params[k]; }); }
+    // 回填输入框
+    document.querySelectorAll('#inputs input').forEach(function(inp){
+      var f=TOPO[id].fields.find(function(x){return x.k===inp.dataset.k;});
+      if(f){ inp.value = f.scale? state.cur[f.k]/f.scale : state.cur[f.k]; }
+    });
+    runCalc();
+    toast('✅ 已载入');
+  }catch(err){ alert('读取失败：'+err.message); }
+}
+document.getElementById('btnPrint').addEventListener('click', function(){ window.print(); });
+document.getElementById('btnCalc').addEventListener('click', runCalc);
+
+/* ============ 自适应重绘 ============ */
+var rt;
+window.addEventListener('resize', function(){
+  clearTimeout(rt);
+  rt = setTimeout(function(){ if(calcOut) runCalc(); }, 150);
+});
+
+/* ============ 启动 ============ */
+// 微信内默认用浅色更清晰；用户可切换
+try{
+  var saved=localStorage.getItem('psd_theme');
+  var isMobile=/Android|iPhone|iPad|MicroMessenger/i.test(navigator.userAgent);
+  if(saved==='light' || (!saved && isMobile)) document.body.classList.add('light');
+}catch(e){}
+buildSide();
+// 分享链接还原：#s=<base64> 优先，否则 #拓扑名
+var _raw=(location.hash||'').slice(1);
+if(_raw.indexOf('s=')===0){
+  applyShared(location.hash);
+} else {
+  selectTopo(TOPO[_raw]?_raw:'buck');
+}
+window.addEventListener('hashchange',function(){
+  var hh=(location.hash||'').slice(1);
+  if(hh.indexOf('s=')===0){ applyShared(location.hash); return; }
+  if(TOPO[hh]) selectTopo(hh);
+});
+</script>
+</body>
+</html>
