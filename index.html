@@ -220,6 +220,33 @@ function si(v, u, dg){
 function pct(a,b){ return b? (a/b*100).toFixed(1)+'%' : '—'; }
 
 /* ============ 拓扑定义 ============ */
+/* --- 通用字段定义（按拓扑类型给出器件选型项） --- */
+var DEV_FIELDS = {
+  /* 非隔离（Buck/Boost/BB/SEPIC/Cuk）：单电感 + 单 MOS + 单二极管 */
+  niso: [
+    {k:'L',   label:'实际电感 L',     u:'µH', def:10,  scale:1e-6, sec:'dev'},
+    {k:'DCR', label:'电感 DCR',       u:'mΩ', def:20,  scale:1e-3, sec:'dev'},
+    {k:'Co',  label:'实际输出电容',    u:'µF', def:100, scale:1e-6, sec:'dev'},
+    {k:'ESR', label:'电容 ESR',        u:'mΩ', def:10,  scale:1e-3, sec:'dev'},
+    {k:'Vf',  label:'二极管压降 Vf',   u:'V',  def:0.5, scale:1, sec:'dev'},
+    {k:'Rdson',label:'MOS 导通电阻',   u:'mΩ', def:20,  scale:1e-3, sec:'dev'},
+    {k:'ton', label:'MOS 开通时间',    u:'ns', def:20,  scale:1e-9, sec:'dev'},
+    {k:'toff',label:'MOS 关断时间',    u:'ns', def:30,  scale:1e-9, sec:'dev'}
+  ],
+  /* 隔离（反激/正激/推挽/半桥/全桥/LLC）：变压器 + MOS + 二极管 */
+  iso: [
+    {k:'L',   label:'初级/输出电感',   u:'µH', def:100, scale:1e-6, sec:'dev'},
+    {k:'DCR', label:'绕组/电感 DCR',   u:'mΩ', def:50,  scale:1e-3, sec:'dev'},
+    {k:'Co',  label:'实际输出电容',    u:'µF', def:220, scale:1e-6, sec:'dev'},
+    {k:'ESR', label:'电容 ESR',        u:'mΩ', def:15,  scale:1e-3, sec:'dev'},
+    {k:'Vf',  label:'整流管压降 Vf',   u:'V',  def:0.7, scale:1, sec:'dev'},
+    {k:'Rdson',label:'MOS 导通电阻',   u:'mΩ', def:30,  scale:1e-3, sec:'dev'},
+    {k:'ton', label:'MOS 开通时间',    u:'ns', def:20,  scale:1e-9, sec:'dev'},
+    {k:'toff',label:'MOS 关断时间',    u:'ns', def:30,  scale:1e-9, sec:'dev'}
+  ]
+};
+
+
 var TOPO = {};
 
 /* ---- 通用字段 ---- */
@@ -243,9 +270,7 @@ TOPO.buck = {
   name:'Buck', tag:'BU', group:'非隔离降压',
   icon:'▽',
   fields: baseFields([rippleField(0.35),
-    {k:'co', label:'输出电容 Co', u:'µF', def:220, scale:1e-6},
-    {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
-    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}].concat(window.DEV_FIELDS&&window.DEV_FIELDS.niso||[])),
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3, sec:'loop'}].concat((typeof DEV_FIELDS!=='undefined'&&DEV_FIELDS.niso||[]))),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
     var Dmax=Vo/Vmin, Dmin=Vo/Vmax;
@@ -285,7 +310,7 @@ TOPO.buck = {
         {title:'开关节點电压 vSW (Vin=max)', type:'sw', D:Dmin, V:Vmax, f:f, ylab:'V'}
       ],
       note:'Buck 为连续输入电流、脉动输出电流。右半平面零点：无。常用 Type II/III 补偿。',
-      comp: {co:p.co, resr:p.resr, fc:p.fc, L:L, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f}
+      comp:{co:p.Co, resr:p.ESR, fc:p.fc, L:L, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f}
     };
   }
 };
@@ -295,9 +320,7 @@ TOPO.boost = {
   name:'Boost', tag:'BO', group:'非隔离升压',
   icon:'△',
   fields: baseFields([rippleField(0.3),
-    {k:'co', label:'输出电容 Co', u:'µF', def:470, scale:1e-6},
-    {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
-    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:0.5, scale:1e3}].concat(window.DEV_FIELDS&&window.DEV_FIELDS.niso||[]),
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:0.5, scale:1e3, sec:'loop'}].concat((typeof DEV_FIELDS!=='undefined'&&DEV_FIELDS.niso||[])),
     {vin_min:9, vin_max:15, vout:24, iout:2}),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
@@ -337,7 +360,7 @@ TOPO.boost = {
         {title:'开关节点 vSW', type:'sw', D:Dmax, V:Vo, f:f, ylab:'V'}
       ],
       note:'Boost 存在 <b>右半平面零点</b>，环路带宽必须低于 f_RHP/5，否则无法稳定。输入电流连续、输出电流脉动。',
-      comp:{co:p.co, resr:p.resr, fc:p.fc, L:L, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'boost', rhp:frhp}
+      comp:{co:p.Co, resr:p.ESR, fc:p.fc, L:L, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'boost', rhp:frhp}
     };
   }
 };
@@ -347,9 +370,7 @@ TOPO.buckboost = {
   name:'Buck-Boost', tag:'BB', group:'非隔离升降压',
   icon:'⇅',
   fields: baseFields([rippleField(0.35),
-    {k:'co', label:'输出电容 Co', u:'µF', def:220, scale:1e-6},
-    {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
-    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}].concat(window.DEV_FIELDS&&window.DEV_FIELDS.niso||[]),
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3, sec:'loop'}].concat((typeof DEV_FIELDS!=='undefined'&&DEV_FIELDS.niso||[])),
     {vin_min:9, vin_max:15, vout:12, iout:3}),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
@@ -384,7 +405,7 @@ TOPO.buckboost = {
         {title:'开关节点 vSW (Vin+Vo 峰值)', type:'sw', D:Dmax, V:Vsw, f:f, ylab:'V'}
       ],
       note:'Buck-Boost 输出<b>反相</b>(-Vo)，输入/输出电流均脉动，EMI 较大。存在 RHP 零点。MOSFET 承受 Vin+Vo。',
-      comp:{co:p.co, resr:p.resr, fc:p.fc, L:L, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'buckboost', rhp:Vo*Math.pow(1-Dmax,2)/(2*Math.PI*L*Io/Math.max(Dmax,1e-3))}
+      comp:{co:p.Co, resr:p.ESR, fc:p.fc, L:L, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'buckboost', rhp:Vo*Math.pow(1-Dmax,2)/(2*Math.PI*L*Io/Math.max(Dmax,1e-3))}
     };
   }
 };
@@ -394,9 +415,7 @@ TOPO.sepic = {
   name:'SEPIC', tag:'SE', group:'非隔离升降压',
   icon:'⊥',
   fields: baseFields([rippleField(0.4),
-    {k:'co', label:'输出电容 Co', u:'µF', def:220, scale:1e-6},
-    {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
-    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}].concat(window.DEV_FIELDS&&window.DEV_FIELDS.niso||[]),
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3, sec:'loop'}].concat((typeof DEV_FIELDS!=='undefined'&&DEV_FIELDS.niso||[])),
     {vin_min:9, vin_max:15, vout:12, iout:3}),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
@@ -433,7 +452,7 @@ TOPO.sepic = {
         {title:'开关节点 vSW', type:'sw', D:Dmax, V:Vsw, f:f, ylab:'V'}
       ],
       note:'SEPIC 输出非反相，输入端连续电流，适合升降压且需低输入纹波场合。需注意耦合电容的 RMS 电流(较大)。',
-      comp:{co:p.co, resr:p.resr, fc:p.fc, L:L1, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'sepic', rhp:Vo*Math.pow(1-Dmax,2)/(2*Math.PI*L2*Io/Math.max(Dmax,1e-3))}
+      comp:{co:p.Co, resr:p.ESR, fc:p.fc, L:L1, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'sepic', rhp:Vo*Math.pow(1-Dmax,2)/(2*Math.PI*L2*Io/Math.max(Dmax,1e-3))}
     };
   }
 };
@@ -443,9 +462,7 @@ TOPO.cuk = {
   name:'Ćuk', tag:'CK', group:'非隔离升降压',
   icon:'⊃',
   fields: baseFields([rippleField(0.4),
-    {k:'co', label:'输出电容 Co', u:'µF', def:220, scale:1e-6},
-    {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
-    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}].concat(window.DEV_FIELDS&&window.DEV_FIELDS.niso||[]),
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3, sec:'loop'}].concat((typeof DEV_FIELDS!=='undefined'&&DEV_FIELDS.niso||[])),
     {vin_min:36, vin_max:75, vout:12, iout:5}),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
@@ -479,7 +496,7 @@ TOPO.cuk = {
         {title:'开关节点 vSW', type:'sw', D:Dmax, V:Vsw, f:f, ylab:'V'}
       ],
       note:'Ćuk 输出<b>反相</b>，输入与输出电流均连续，纹波最小，但电容 Cc 应力大。',
-      comp:{co:p.co, resr:p.resr, fc:p.fc, L:L2, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'cuk', rhp:Vo*Math.pow(1-Dmax,2)/(2*Math.PI*L1*Io/Math.max(Dmax,1e-3))}
+      comp:{co:p.Co, resr:p.ESR, fc:p.fc, L:L2, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'cuk', rhp:Vo*Math.pow(1-Dmax,2)/(2*Math.PI*L1*Io/Math.max(Dmax,1e-3))}
     };
   }
 };
@@ -492,7 +509,7 @@ TOPO.flyback = {
     {k:'nps', label:'匝比 Np:Ns', u:'', def:2.3, hint:'Np/Ns，典型 0.2~1'},
     {k:'vo_d', label:'二极管正向压降', u:'V', def:0.7},
     {k:'mag', label:'励磁纹波 K', u:'', def:0.6, hint:'ΔIm/Im_pk，DCM=1'}
-  ].concat(window.DEV_FIELDS&&window.DEV_FIELDS.iso||[])),
+  ].concat((typeof DEV_FIELDS!=='undefined'&&DEV_FIELDS.iso||[]))),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
     var n=p.nps, Vd=p.vo_d, K=p.mag||0.6;
@@ -544,7 +561,7 @@ TOPO.forward = {
     {k:'nps', label:'匝比 Np:Ns', u:'', def:1.3, hint:'Np/Ns'},
     {k:'vo_d', label:'二极管压降', u:'V', def:0.7},
     {k:'Lr', label:'输出电感纹波 r', u:'', def:0.3}
-  ].concat(window.DEV_FIELDS&&window.DEV_FIELDS.iso||[])),
+  ].concat((typeof DEV_FIELDS!=='undefined'&&DEV_FIELDS.iso||[]))),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
     var n=p.nps, Vd=p.vo_d, r=p.Lr||0.3;
@@ -591,7 +608,7 @@ TOPO.pushpull = {
   fields: baseFields([
     {k:'nps', label:'匝比 Np:Ns', u:'', def:1.3},
     {k:'vo_d', label:'二极管压降', u:'V', def:0.7}
-  ].concat(window.DEV_FIELDS&&window.DEV_FIELDS.iso||[])),
+  ].concat((typeof DEV_FIELDS!=='undefined'&&DEV_FIELDS.iso||[]))),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
     var n=p.nps, Vd=p.vo_d;
@@ -632,7 +649,7 @@ TOPO.halfbridge = {
   fields: baseFields([
     {k:'nps', label:'匝比 Np:Ns', u:'', def:0.64},
     {k:'vo_d', label:'二极管压降', u:'V', def:0.7}
-  ].concat(window.DEV_FIELDS&&window.DEV_FIELDS.iso||[])),
+  ].concat((typeof DEV_FIELDS!=='undefined'&&DEV_FIELDS.iso||[]))),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
     var n=p.nps, Vd=p.vo_d;
@@ -672,7 +689,7 @@ TOPO.fullbridge = {
   fields: baseFields([
     {k:'nps', label:'匝比 Np:Ns', u:'', def:1.3},
     {k:'vo_d', label:'二极管压降', u:'V', def:0.7}
-  ].concat(window.DEV_FIELDS&&window.DEV_FIELDS.iso||[])),
+  ].concat((typeof DEV_FIELDS!=='undefined'&&DEV_FIELDS.iso||[]))),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
     var n=p.nps, Vd=p.vo_d;
@@ -713,7 +730,7 @@ TOPO.llc = {
     {k:'vo_d', label:'二极管压降', u:'V', def:0.7},
     {k:'ln', label:'电感比 Ln=Lm/Lr', u:'', def:5, hint:'3~10'},
     {k:'qmax', label:'Qmax (满载)', u:'', def:0.4, hint:'0.2~0.5'}
-  ].concat(window.DEV_FIELDS&&window.DEV_FIELDS.iso||[])),
+  ].concat((typeof DEV_FIELDS!=='undefined'&&DEV_FIELDS.iso||[]))),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
     var n=p.nps, Vd=p.vo_d, Ln=p.ln||5, Q=p.qmax||0.4;
@@ -766,32 +783,6 @@ TOPO.llc = {
    - 分级告警 err/warn/info/ok
    =================================================================== */
 
-/* --- 通用字段定义（按拓扑类型给出器件选型项） --- */
-var DEV_FIELDS = {
-  /* 非隔离（Buck/Boost/BB/SEPIC/Cuk）：单电感 + 单 MOS + 单二极管 */
-  niso: [
-    {k:'L',   label:'实际电感 L',     u:'µH', def:10,  scale:1e-6, sec:'dev'},
-    {k:'DCR', label:'电感 DCR',       u:'mΩ', def:20,  scale:1e-3, sec:'dev'},
-    {k:'Co',  label:'实际输出电容',    u:'µF', def:100, scale:1e-6, sec:'dev'},
-    {k:'ESR', label:'电容 ESR',        u:'mΩ', def:10,  scale:1e-3, sec:'dev'},
-    {k:'Vf',  label:'二极管压降 Vf',   u:'V',  def:0.5, scale:1, sec:'dev'},
-    {k:'Rdson',label:'MOS 导通电阻',   u:'mΩ', def:20,  scale:1e-3, sec:'dev'},
-    {k:'ton', label:'MOS 开通时间',    u:'ns', def:20,  scale:1e-9, sec:'dev'},
-    {k:'toff',label:'MOS 关断时间',    u:'ns', def:30,  scale:1e-9, sec:'dev'}
-  ],
-  /* 隔离（反激/正激/推挽/半桥/全桥/LLC）：变压器 + MOS + 二极管 */
-  iso: [
-    {k:'L',   label:'初级/输出电感',   u:'µH', def:100, scale:1e-6, sec:'dev'},
-    {k:'DCR', label:'绕组/电感 DCR',   u:'mΩ', def:50,  scale:1e-3, sec:'dev'},
-    {k:'Co',  label:'实际输出电容',    u:'µF', def:220, scale:1e-6, sec:'dev'},
-    {k:'ESR', label:'电容 ESR',        u:'mΩ', def:15,  scale:1e-3, sec:'dev'},
-    {k:'Vf',  label:'整流管压降 Vf',   u:'V',  def:0.7, scale:1, sec:'dev'},
-    {k:'Rdson',label:'MOS 导通电阻',   u:'mΩ', def:30,  scale:1e-3, sec:'dev'},
-    {k:'ton', label:'MOS 开通时间',    u:'ns', def:20,  scale:1e-9, sec:'dev'},
-    {k:'toff',label:'MOS 关断时间',    u:'ns', def:30,  scale:1e-9, sec:'dev'}
-  ]
-};
-
 /* --- 统一双轨计算 ---
    base = 该拓扑已有的基础结果（理论部分），这里补齐"实际反算 + 校核 + 损耗 + 告警"
    kind: 'buck'|'boost'|'bb'|'sepic'|'cuk'（非隔离）；'iso' 隔离通用
@@ -840,8 +831,8 @@ function dualTrack(p, th, kind){
   /* 5) 器件应力（理论需求） */
   r.Vds = th.Vds; r.Vr = th.Vr; r.Id_avg = th.Id_avg; r.Ipk = th.Ipk||r.Isatact;
 
-  /* 6) 损耗 */
-  r.PL   = ILavg*ILavg*(1 + (r.gammaAct*r.gammaAct)/12) * DCR;   // mW
+  /* 6) 损耗（全部换算为 mW） */
+  r.PL   = ILavg*ILavg*(1 + (r.gammaAct*r.gammaAct)/12) * DCR * 1e3;   // W→mW
   r.Pdiode = Vf * (th.Id_avg||Io) * 1e3;                          // mW  (A*V*1000)
   r.Pcond = (th.Isw_rms||Io*Math.sqrt(D)) * (th.Isw_rms||Io*Math.sqrt(D)) * Rd * 1e3; // mW
   r.Psw  = 0.5 * (th.Vds||Vin) * ILavg * (ton+toff) * f * 1e3;    // mW
@@ -1063,14 +1054,15 @@ function selectTopo(id){
   }
   state.cur = p;
 
-  // 渲染输入（按分区：设计目标 / 实际器件选型）
+  // 渲染输入（按分区：设计目标 / 实际器件选型 / 环路参数）
+  var SEC_TITLE = {design:'① 设计目标', dev:'② 实际器件选型（反算校核）', loop:'③ 环路补偿参数'};
   var h = '';
   var lastSec = null;
   t.fields.forEach(function(f){
     var sec = f.sec || 'design';
     if(sec !== lastSec){
       lastSec = sec;
-      h += '<div class="sec-h">'+(sec==='design'?'① 设计目标':'② 实际器件选型（反算校核）')+'</div>';
+      h += '<div class="sec-h">'+(SEC_TITLE[sec]||sec)+'</div>';
     }
     var shown = f.scale ? p[f.k]/f.scale : p[f.k];
     h += '<div class="field"><label title="'+(f.hint||'')+'">'+f.label+'</label>'+
