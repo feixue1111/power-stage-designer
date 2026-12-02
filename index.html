@@ -66,7 +66,7 @@ tbody tr:hover{background:var(--panel2)}
 .tab{padding:7px 14px;font-size:13px;color:var(--fg2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;user-select:none}
 .tab.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
 canvas{width:100%;display:block;background:var(--bg2);border:1px solid var(--line);border-radius:9px;height:120px;max-width:100%;box-sizing:border-box}
-#schematic{height:150px}
+
 .wavebox canvas{height:120px}
 .waves{display:grid;grid-template-columns:1fr;gap:11px}
 .wavebox h5{margin:0 0 5px;font-size:12px;font-weight:500;color:var(--fg2)}
@@ -122,7 +122,7 @@ footer{padding:5px 16px;font-size:11px;color:var(--fg2);border-top:1px solid var
   table{font-size:12px}
   th,td{padding:5px 5px;word-break:break-word}
   canvas{height:110px}
-  #schematic{height:140px}
+  
   footer{padding:6px 10px;font-size:10px;flex-wrap:wrap;gap:4px}
   .note{font-size:11px}
 }
@@ -1331,7 +1331,10 @@ bridge(4,'fullbridge');
 })();
 
 
-/* ===================== 电路符号绘制 v2 ===================== */
+/* ===================== 电路符号绘制 v3（等比缩放，不变形） ===================== */
+/* 逻辑画布固定 360 x 240（3:2），内容按等比缩放居中；元件与线宽随整体缩放。 */
+var SCH_LOGW = 360, SCH_LOGH = 240, SCH_ASPECT = SCH_LOGW / SCH_LOGH;
+
 function symKind(t){
   var s = t.replace(/[0-9]/g,'');
   if(s==='Q') return 'q';
@@ -1349,250 +1352,212 @@ function symOrient(b, usedEdges){
   return (b.w / b.h) >= 1 ? 'h' : 'v';
 }
 
-/* 主绘制入口 */
-function drawSymbol(ctx, x, y, w, h, kind, orient, col, col2, label){
-  ctx.save();
-  ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineCap='round'; ctx.lineJoin='round';
-  ctx.fillStyle = col;
-  if(kind==='q'){ drawMosfet2(ctx,x,y,w,h,orient,col,col2); }
-  else if(kind==='d'){ drawDiode2(ctx,x,y,w,h,orient,col,col2); }
-  else if(kind==='l'){ drawInd2(ctx,x,y,w,h,orient,col); }
-  else if(kind==='c'){ drawCap2(ctx,x,y,w,h,orient,col); }
-  else { ctx.strokeRect(x+w*0.15,y+h*0.3,w*0.7,h*0.4); }
-  if(label){
-    ctx.fillStyle = col; ctx.font='10px "Segoe UI",sans-serif';
-    ctx.textAlign='center'; ctx.textBaseline='bottom';
-    ctx.fillText(label, x+w/2, y-1);
-  }
-  ctx.restore();
-}
-
-/* ---- 电感：n 个半圆 ---- */
-function drawInd2(ctx,x,y,w,h,orient,col){
-  ctx.strokeStyle=col; ctx.lineWidth=2;
-  var n=4;
+/* ---- 各元件符号：坐标均为逻辑单位，矩形 r=(x,y,w,h) ---- */
+function drawInd(ctx,x,y,w,h,orient,col){
+  ctx.strokeStyle=col; ctx.lineWidth=2; ctx.lineCap='round';
   if(orient==='h'){
-    var cy=y+h/2, len=Math.min(w*0.9,52), x0=x+(w-len)/2, r=len/(n*2);
+    var cy=y+h/2, n=3, r=Math.min(h*0.46, w*0.42/(2*n));
+    var len=r*2*n, x0=x+(w-len)/2;
     ctx.beginPath();
     for(var i=0;i<n;i++) ctx.arc(x0+r+i*2*r, cy, r, Math.PI, 0, true);
     ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x,cy); ctx.lineTo(x0,cy);
     ctx.moveTo(x0+len,cy); ctx.lineTo(x+w,cy); ctx.stroke();
   } else {
-    var cx=x+w/2, lenV=Math.min(h*0.9,52), y0=y+(h-lenV)/2, rv=lenV/(n*2);
+    var cx=x+w/2, nv=3, rv=Math.min(w*0.46, h*0.42/(2*nv));
+    var lenV=rv*2*nv, y0=y+(h-lenV)/2;
     ctx.beginPath();
-    for(var j=0;j<n;j++) ctx.arc(cx, y0+rv+j*2*rv, rv, Math.PI/2, -Math.PI/2, true);
+    for(var j=0;j<nv;j++) ctx.arc(cx, y0+rv+j*2*rv, rv, Math.PI/2, -Math.PI/2, true);
     ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx,y); ctx.lineTo(cx,y0);
     ctx.moveTo(cx,y0+lenV); ctx.lineTo(cx,y+h); ctx.stroke();
   }
 }
-
-/* ---- 电容：两极板 ---- */
-function drawCap2(ctx,x,y,w,h,orient,col){
-  ctx.strokeStyle=col; ctx.lineWidth=2.2;
+function drawCap(ctx,x,y,w,h,orient,col){
+  ctx.strokeStyle=col; ctx.lineWidth=2.2; ctx.lineCap='butt';
   if(orient==='h'){
-    var cy=y+h/2, gap=Math.min(w*0.4,24)/2;
-    var ph=Math.min(h*0.7,18);
+    var cy=y+h/2, ph=Math.max(h*0.5,4), gap=Math.min(w*0.34, ph*0.7);
     ctx.beginPath();
-    ctx.moveTo(x+w/2-gap, cy-ph); ctx.lineTo(x+w/2-gap, cy+ph);
-    ctx.moveTo(x+w/2+gap, cy-ph); ctx.lineTo(x+w/2+gap, cy+ph);
+    ctx.moveTo(x+w/2-gap/2, cy-ph/2); ctx.lineTo(x+w/2-gap/2, cy+ph/2);
+    ctx.moveTo(x+w/2+gap/2, cy-ph/2); ctx.lineTo(x+w/2+gap/2, cy+ph/2);
     ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x,cy); ctx.lineTo(x+w/2-gap,cy);
-    ctx.moveTo(x+w/2+gap,cy); ctx.lineTo(x+w,cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x,cy); ctx.lineTo(x+w/2-gap/2,cy);
+    ctx.moveTo(x+w/2+gap/2,cy); ctx.lineTo(x+w,cy); ctx.stroke();
   } else {
-    var cx=x+w/2, gv=Math.min(h*0.4,24)/2;
-    var pw=Math.min(w*0.7,18);
+    var cx=x+w/2, pw=Math.max(w*0.5,4), gv=Math.min(h*0.34, pw*0.7);
     ctx.beginPath();
-    ctx.moveTo(cx-pw, y+h/2-gv); ctx.lineTo(cx+pw, y+h/2-gv);
-    ctx.moveTo(cx-pw, y+h/2+gv); ctx.lineTo(cx+pw, y+h/2+gv);
+    ctx.moveTo(cx-pw/2, y+h/2-gv/2); ctx.lineTo(cx+pw/2, y+h/2-gv/2);
+    ctx.moveTo(cx-pw/2, y+h/2+gv/2); ctx.lineTo(cx+pw/2, y+h/2+gv/2);
     ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx,y); ctx.lineTo(cx,y+h/2-gv);
-    ctx.moveTo(cx,y+h/2+gv); ctx.lineTo(cx,y+h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx,y); ctx.lineTo(cx,y+h/2-gv/2);
+    ctx.moveTo(cx,y+h/2+gv/2); ctx.lineTo(cx,y+h); ctx.stroke();
   }
 }
-
-/* ---- 二极管：实心三角 + 阻挡条 ---- */
-function drawDiode2(ctx,x,y,w,h,orient,col,col2){
-  ctx.strokeStyle=col; ctx.fillStyle=col;
+function drawDiode(ctx,x,y,w,h,orient,col){
+  ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineCap='round';
   if(orient==='h'){
-    var cy=y+h/2, s=Math.min(h*0.34,12), cx=x+w/2;
-    // 三角向右
+    var cy=y+h/2, Lh=Math.min(w*0.5,h*0.9), hh=Math.min(h*0.82,Lh*1.1);
+    var tipx=x+w/2+Lh*0.28, tailx=tipx-Lh;
     ctx.beginPath();
-    ctx.moveTo(cx-s, cy-s); ctx.lineTo(cx+s*0.7, cy); ctx.lineTo(cx-s, cy+s);
-    ctx.closePath(); ctx.fillStyle=col; ctx.fill();
-    // 竖条
-    ctx.beginPath(); ctx.moveTo(cx+s*0.7, cy-s); ctx.lineTo(cx+s*0.7, cy+s); ctx.lineWidth=2.4; ctx.stroke();
-    // 引线
-    ctx.lineWidth=2;
-    ctx.beginPath(); ctx.moveTo(x,cy); ctx.lineTo(cx-s,cy);
-    ctx.moveTo(cx+s*0.7,cy); ctx.lineTo(x+w,cy); ctx.stroke();
+    ctx.moveTo(tailx,cy-hh/2); ctx.lineTo(tipx,cy); ctx.lineTo(tailx,cy+hh/2);
+    ctx.closePath(); ctx.fill();
+    ctx.lineWidth=2.2; ctx.beginPath();
+    ctx.moveTo(tipx,cy-hh/2); ctx.lineTo(tipx,cy+hh/2); ctx.stroke();
+    ctx.lineWidth=2; ctx.beginPath();
+    ctx.moveTo(x,cy); ctx.lineTo(tailx,cy);
+    ctx.moveTo(tipx,cy); ctx.lineTo(x+w,cy); ctx.stroke();
   } else {
-    var cx2=x+w/2, s2=Math.min(w*0.34,12), cy2=y+h/2;
+    // 竖放：阳极在下、阴极在上 → 三角朝上，横条（阴极）在上
+    var cx=x+w/2, Lv=Math.min(h*0.5,w*0.9), ww=Math.min(w*0.82,Lv*1.1);
+    var tipy=y+h/2-Lv*0.28, taily=tipy+Lv;   // 尖端在上
     ctx.beginPath();
-    ctx.moveTo(cx2-s2, cy2-s2); ctx.lineTo(cx2+s2, cy2-s2); ctx.lineTo(cx2, cy2+s2*0.7);
-    ctx.closePath(); ctx.fillStyle=col; ctx.fill();
-    ctx.beginPath(); ctx.moveTo(cx2-s2, cy2+s2*0.7); ctx.lineTo(cx2+s2, cy2+s2*0.7); ctx.lineWidth=2.4; ctx.stroke();
-    ctx.lineWidth=2;
-    ctx.beginPath(); ctx.moveTo(cx2,y); ctx.lineTo(cx2,cy2-s2);
-    ctx.moveTo(cx2,cy2+s2*0.7); ctx.lineTo(cx2,y+h); ctx.stroke();
+    ctx.moveTo(cx-ww/2,taily); ctx.lineTo(cx+ww/2,taily); ctx.lineTo(cx,tipy);
+    ctx.closePath(); ctx.fill();
+    ctx.lineWidth=2.2; ctx.beginPath();
+    ctx.moveTo(cx-ww/2,tipy); ctx.lineTo(cx+ww/2,tipy); ctx.stroke();
+    ctx.lineWidth=2; ctx.beginPath();
+    ctx.moveTo(cx,y); ctx.lineTo(cx,tipy);          // 阴极(上)引出
+    ctx.moveTo(cx,taily); ctx.lineTo(cx,y+h);      // 阳极(下)引出
+    ctx.stroke();
   }
 }
-
-/* ---- MOSFET：清晰教科书样式 ---- */
-function drawMosfet2(ctx,x,y,w,h,orient,col,col2){
-  ctx.save();
-  ctx.strokeStyle=col; ctx.lineWidth=2; ctx.fillStyle=col; ctx.lineCap='round'; ctx.lineJoin='round';
-  var cy=y+h/2, cx=x+w/2;
-  if(orient==='h'){
-    /* 横放：左=源(S) 右=漏(D)，栅极在上方，主路在下 */
-    var ax = x+w*0.24, bx = x+w*0.76;     // 两个引出点
-    var railY = cy + h*0.22;               // 主路横线高度
-    var chY   = cy - h*0.06;               // 沟道竖线起点
-    var gateY = cy - h*0.26;               // 栅极线
-    // 栅极横线 + 引线
-    ctx.beginPath();
-    ctx.moveTo(ax-4, gateY); ctx.lineTo(bx+4, gateY);
-    ctx.stroke();
-    // 栅极三条短线（向下的栅极结构）
-    ctx.beginPath();
-    ctx.moveTo(cx, gateY); ctx.lineTo(cx, cy - h*0.34);
-    ctx.stroke();
-    // 沟道：三段水平短粗线
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(ax, chY); ctx.lineTo(ax + w*0.10, chY);
-    ctx.moveTo(cx - w*0.07, chY); ctx.lineTo(cx + w*0.07, chY);
-    ctx.moveTo(bx - w*0.10, chY); ctx.lineTo(bx, chY);
-    ctx.stroke();
-    // 三段竖直连接到主路
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(ax, chY); ctx.lineTo(ax, railY);            // S
-    ctx.moveTo(cx, chY); ctx.lineTo(cx, railY);            // 中间(body)
-    ctx.moveTo(bx, chY); ctx.lineTo(bx, railY);            // D
-    ctx.stroke();
-    // 主路横线（贯穿）
-    ctx.beginPath();
-    ctx.moveTo(x, railY); ctx.lineTo(ax, railY);
-    ctx.moveTo(ax, railY); ctx.lineTo(bx, railY);
-    ctx.moveTo(bx, railY); ctx.lineTo(x+w, railY);
-    ctx.stroke();
-    // S/D 竖直引出到上下端口对齐 (y / y+h 为中点)
-    ctx.beginPath();
-    ctx.moveTo(x, cy); ctx.lineTo(x, railY); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x+w, cy); ctx.lineTo(x+w, railY); ctx.stroke();
-    // body diode 三角小箭头（中间 → 右）
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    var ay = (chY + railY)/2;
-    ctx.moveTo(cx+2, ay-3); ctx.lineTo(cx+7, ay); ctx.lineTo(cx+2, ay+3);
-    ctx.stroke();
-  } else {
-    /* 竖放：上=漏(D) 下=源(S)，栅极在左，主路竖线 */
-    var ay = y+h*0.22, by = y+h*0.78;
-    var railX = cx - w*0.22;               // 主路竖线（左）
-    var chX   = cx + w*0.06;               // 沟道竖线
-    var gateX = cx + w*0.26;               // 栅极线（右）
-    // 栅极竖线 + 引线
-    ctx.beginPath();
-    ctx.moveTo(gateX, ay-4); ctx.lineTo(gateX, by+4);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(gateX, cy); ctx.lineTo(cx + w*0.34, cy);
-    ctx.stroke();
-    // 沟道三段竖线
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(chX, ay); ctx.lineTo(chX, ay + h*0.10);
-    ctx.moveTo(chX, cy - h*0.07); ctx.lineTo(chX, cy + h*0.07);
-    ctx.moveTo(chX, by - h*0.10); ctx.lineTo(chX, by);
-    ctx.stroke();
-    // 三段横向连接到主路
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(chX, ay); ctx.lineTo(railX, ay);
-    ctx.moveTo(chX, cy); ctx.lineTo(railX, cy);
-    ctx.moveTo(chX, by); ctx.lineTo(railX, by);
-    ctx.stroke();
-    // 主路竖线
-    ctx.beginPath();
-    ctx.moveTo(railX, y); ctx.lineTo(railX, ay);
-    ctx.moveTo(railX, ay); ctx.lineTo(railX, by);
-    ctx.moveTo(railX, by); ctx.lineTo(railX, y+h);
-    ctx.stroke();
-    // 上下对齐到端口中点
-    ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(railX, y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx, y+h); ctx.lineTo(railX, y+h); ctx.stroke();
-    // body diode 箭头
-    ctx.lineWidth = 1.4;
-    var ax2 = (railX + chX)/2;
-    ctx.beginPath();
-    ctx.moveTo(ax2-3, cy+2); ctx.lineTo(ax2, cy+7); ctx.lineTo(ax2+3, cy+2);
-    ctx.stroke();
+/* MOSFET：三段沟道 + 栅极 + 体二极管箭头，按 box 自适应居中 */
+function drawMosfet(ctx,x,y,w,h,orient,col){
+  ctx.save(); ctx.strokeStyle=col; ctx.fillStyle=col;
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  var cx=x+w/2, cy=y+h/2;
+  // 局部坐标：沿沟道方向为 t 轴（-1..1），垂直为 n 轴（-1..1）
+  // 横放：主路水平（t=世界x），竖放：主路垂直（t=世界y）
+  var halfT, halfN;
+  if(orient==='h'){ halfT = w*0.5; halfN = h*0.5; } else { halfT = h*0.5; halfN = w*0.5; }
+  function P(t,n){ // t:沿主路, n:垂直
+    if(orient==='h') return [cx + t*halfT, cy + n*halfN];
+    return [cx + n*halfN, cy + t*halfT];
   }
+  function seg(a,b){ var p=P(a[0],a[1]),q=P(b[0],b[1]); ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.lineTo(q[0],q[1]); ctx.stroke(); }
+
+  // 主引出线（沿主路，从框边到符号体）
+  ctx.lineWidth=2;
+  seg([-1.0,0.28],[-0.45,0.28]);   // 左/上引出（源侧）
+  seg([0.45,0.28],[1.0,0.28]);     // 右/下引出（漏侧）
+
+  // 沟道三段：位于 n=-0.28 一条线上，沿 t 分三段
+  ctx.lineWidth=3;
+  seg([-0.75,-0.28],[-0.30,-0.28]);
+  seg([-0.15,-0.28],[0.15,-0.28]);
+  seg([0.30,-0.28],[0.75,-0.28]);
+  // 栅极线：n=-0.60，与沟道平行
+  ctx.lineWidth=2;
+  seg([-0.75,-0.62],[0.75,-0.62]);
+  // 栅极引出：从栅极中心到框边（限制在框内 n=-0.95）
+  seg([0,-0.62],[0,-0.95]);
+
+  // 漏/源/体：从沟道(t=±位)沿 n 连到主路(t 轴, n=0.28)
+  ctx.lineWidth=2;
+  seg([-0.60,-0.28],[-0.60,0.28]);   // 漏
+  seg([0.60,-0.28],[0.60,0.28]);     // 源
+  seg([0,-0.28],[0,0.28]);           // 体
+  // 主路连线：t 轴方向，n=0.28，连接两个引出
+  seg([-0.60,0.28],[0.60,0.28]);
+
+  // 体二极管箭头（位于体中点，指向沟道）
+  var tip=P(0,0.26), l1=P(0.12,0.05), l2=P(-0.12,0.05);
+  ctx.beginPath(); ctx.moveTo(l1[0],l1[1]); ctx.lineTo(l2[0],l2[1]); ctx.lineTo(tip[0],tip[1]); ctx.closePath(); ctx.fill();
+
   ctx.restore();
 }
-
-/* 变压器 */
-function drawTransformer(ctx, x, y, w, h, col, col2, label){
+/* 变压器：双绕组 + 铁芯 */
+function drawTransformer(ctx,x,y,w,h,col){
+  ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=2; ctx.lineCap='round';
   var cx=x+w/2, cy=y+h/2;
-  ctx.save();
-  ctx.strokeStyle=col; ctx.lineWidth=2; ctx.lineCap='round';
-  var coilH=h*0.7, top=cy-coilH/2, n=4, r=coilH/(n*2), rr=Math.min(r, w*0.16);
-  var lx=cx-w*0.14, rx=cx+w*0.14;
-  // 原边（左侧半圆，向右凸）
+  var coilH=Math.min(h*0.8, w*1.4), top=cy-coilH/2, n=3, r=coilH/(n*2);
+  var lx=cx-w*0.16, rx=cx+w*0.16, rr=Math.min(r, w*0.22);
   ctx.beginPath();
   for(var i=0;i<n;i++) ctx.arc(lx, top+r+i*2*r, rr, -Math.PI/2, Math.PI/2, false);
   ctx.stroke();
-  // 副边（右侧半圆，向左凸）
   ctx.beginPath();
   for(var j=0;j<n;j++) ctx.arc(rx, top+r+j*2*r, rr, Math.PI/2, -Math.PI/2, true);
   ctx.stroke();
-  // 铁芯
   ctx.beginPath();
-  ctx.moveTo(cx-2.5, top); ctx.lineTo(cx-2.5, top+coilH);
-  ctx.moveTo(cx+2.5, top); ctx.lineTo(cx+2.5, top+coilH);
+  ctx.moveTo(cx-2,top); ctx.lineTo(cx-2,top+coilH);
+  ctx.moveTo(cx+2,top); ctx.lineTo(cx+2,top+coilH);
   ctx.lineWidth=1.8; ctx.stroke();
-  // 原边引出线
   ctx.lineWidth=2;
   ctx.beginPath();
-  ctx.moveTo(x, y+h*0.24); ctx.lineTo(lx-rr, y+h*0.24);
-  ctx.moveTo(x, y+h*0.76); ctx.lineTo(lx-rr, y+h*0.76);
-  ctx.stroke();
-  // 副边引出线
-  ctx.beginPath();
-  ctx.moveTo(rx+rr, y+h*0.24); ctx.lineTo(x+w, y+h*0.24);
-  ctx.moveTo(rx+rr, y+h*0.76); ctx.lineTo(x+w, y+h*0.76);
+  ctx.moveTo(x, y+h*0.26); ctx.lineTo(lx-rr, y+h*0.26);
+  ctx.moveTo(x, y+h*0.74); ctx.lineTo(lx-rr, y+h*0.74);
+  ctx.moveTo(rx+rr, y+h*0.26); ctx.lineTo(x+w, y+h*0.26);
+  ctx.moveTo(rx+rr, y+h*0.74); ctx.lineTo(x+w, y+h*0.74);
   ctx.stroke();
   ctx.restore();
 }
+function drawSymbol(ctx, r, kind, orient, col, label){
+  var x=r.x, y=r.y, w=r.w, h=r.h;
+  if(kind==='l') drawInd(ctx,x,y,w,h,orient,col);
+  else if(kind==='c') drawCap(ctx,x,y,w,h,orient,col);
+  else if(kind==='d') drawDiode(ctx,x,y,w,h,orient,col);
+  else if(kind==='q') drawMosfet(ctx,x,y,w,h,orient,col);
+  if(label){
+    ctx.fillStyle=col; ctx.font='9px "Segoe UI",sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='bottom';
+    ctx.fillText(label, x+w/2, y-2);
+  }
+}
 
+/* ---- 计算拓扑内容的归一化包围盒 ---- */
+function schBBox(d){
+  var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  function A(px,py){ if(px<x0)x0=px; if(px>x1)x1=px; if(py<y0)y0=py; if(py>y1)y1=py; }
+  d.boxes.forEach(function(b){ A(b.x,b.y); A(b.x+b.w,b.y+b.h); });
+  d.wires.forEach(function(w){ A(w[0],w[1]); A(w[2],w[3]); });
+  (d.gnd||[]).forEach(function(g){ A(g[0],g[1]); A(g[2],g[3]); });
+  (d.ports||[]).forEach(function(p){ A(p.x,p.y); });
+  return {x0:x0,y0:y0,x1:x1,y1:y1};
+}
 
 function drawSchematic(){
   var cv = document.getElementById('schematic');
   if(!cv) return;
-  var o = setupCanvas(cv), ctx=o.ctx, W=o.w, H=o.h;
-  ctx.clearRect(0,0,W,H);
-  var line = cssv('--line'), hi = cssv('--accent'), acc2 = cssv('--accent2'), txtc = cssv('--fg2'), bg = cssv('--bg2');
   var d = SCH[state.topo];
   if(!d) return;
 
-  // 绘图区：四周留安全边距（右侧多留，因为 Vout 标签在右）
-  var padL=24, padR=64, padT=14, padB=24;
-  var px=padL, py=padT, pw=W-padL-padR, ph=H-padT-padB;
-  function X(v){ return px + v*pw; }
-  function Y(v){ return py + v*ph; }
+  // 1) 尺寸：宽度取容器，高度按 3:2 固定比例 → 等比，不变形
+  var cssW = cv.clientWidth;
+  if(!cssW && cv.parentElement) cssW = cv.parentElement.clientWidth;
+  if(cssW < 60) cssW = 320;
+  var cssH = Math.round(cssW / SCH_ASPECT);
+  var dpr = window.devicePixelRatio || 1;
+  cv.style.width = '100%';
+  cv.style.height = cssH + 'px';
+  cv.width  = Math.round(cssW * dpr);
+  cv.height = Math.round(cssH * dpr);
 
-  // 收集所有接线端点（用于判断元件朝向）
+  var ctx = cv.getContext('2d');
+  var k = (cssW / SCH_LOGW) * dpr;      // 统一缩放因子（x/y 相同）
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.clearRect(0, 0, SCH_LOGW, SCH_LOGH);
+
+  var line = cssv('--line'), acc2 = cssv('--accent2'), fg = cssv('--fg'), txtc = cssv('--fg2'), bg = cssv('--bg2');
+
+  // 2) 内容等比缩放居中到逻辑画布（留安全边距）
+  var b = schBBox(d);
+  var padL=26, padR=44, padT=18, padB=24;
+  var innerW = SCH_LOGW - padL - padR, innerH = SCH_LOGH - padT - padB;
+  var cw = Math.max(b.x1-b.x0, 1e-3), ch = Math.max(b.y1-b.y0, 1e-3);
+  var s = Math.min(innerW/cw, innerH/ch);
+  var ox = padL + (innerW - cw*s)/2;
+  var oy = padT + (innerH - ch*s)/2;
+  function X(nx){ return ox + (nx - b.x0) * s; }
+  function Y(ny){ return oy + (ny - b.y0) * s; }
+
+  // 3) 接线端点（判断元件朝向）
   var ends=[];
   d.wires.forEach(function(w){ ends.push([w[0],w[1]]); ends.push([w[2],w[3]]); });
   (d.gnd||[]).forEach(function(g){ ends.push([g[0],g[1]]); ends.push([g[2],g[3]]); });
   (d.ports||[]).forEach(function(p){ ends.push([p.x,p.y]); });
-  function near(a,b){ return Math.hypot(a[0]-b[0],a[1]-b[1]) < 0.022; }
-  function usedEdges(b){
-    var p=_p(b), u=[];
+  function near(a,bb){ return Math.hypot(a[0]-bb[0],a[1]-bb[1]) < 0.022; }
+  function usedEdges(box){
+    var p=_p(box), u=[];
     if(ends.some(function(e){return near(e,p.l);})) u.push('L');
     if(ends.some(function(e){return near(e,p.r);})) u.push('R');
     if(ends.some(function(e){return near(e,p.t);})) u.push('T');
@@ -1600,58 +1565,49 @@ function drawSchematic(){
     return u;
   }
 
-  // 1) 连线（画在最底层）
-  ctx.lineCap='round';
-  ctx.strokeStyle = line; ctx.lineWidth = 1.5;
+  // 4) 连线
+  ctx.lineCap='round'; ctx.strokeStyle=line; ctx.lineWidth=1.6;
   d.wires.forEach(function(w){ ctx.beginPath(); ctx.moveTo(X(w[0]),Y(w[1])); ctx.lineTo(X(w[2]),Y(w[3])); ctx.stroke(); });
   if(d.gnd) d.gnd.forEach(function(g){ ctx.beginPath(); ctx.moveTo(X(g[0]),Y(g[1])); ctx.lineTo(X(g[2]),Y(g[3])); ctx.stroke(); });
 
-  // 2) 接地符号
+  // 5) 接地符号
   if(d.gnd) d.gnd.forEach(function(g){
-    var gx=X(g[2]), gy=Y(g[3]);
-    if(Math.abs(g[3]-0.99)<0.01){
-      ctx.strokeStyle=line; ctx.lineWidth=1.5;
-      ctx.beginPath();
-      ctx.moveTo(gx-8,gy); ctx.lineTo(gx+8,gy);
-      ctx.moveTo(gx-5,gy+3); ctx.lineTo(gx+5,gy+3);
+    if(Math.abs(g[3]-0.99)<0.02){
+      var gx=X(g[2]), gy=Y(g[3]);
+      ctx.strokeStyle=line; ctx.lineWidth=1.6; ctx.beginPath();
+      ctx.moveTo(gx-7,gy); ctx.lineTo(gx+7,gy);
+      ctx.moveTo(gx-4.5,gy+3); ctx.lineTo(gx+4.5,gy+3);
       ctx.moveTo(gx-2,gy+6); ctx.lineTo(gx+2,gy+6);
       ctx.stroke();
     }
   });
 
-  // 3) 元件符号
-  d.boxes.forEach(function(b){
-    var x=X(b.x), y=Y(b.y), w=b.w*pw, h=b.h*ph;
-    var kind = symKind(b.t);
-    var orient = symOrient(b, usedEdges(b));
-    var col = b.hl ? acc2 : cssv('--fg');
-    var col2 = b.hl ? 'rgba(34,211,238,0.25)' : 'rgba(147,164,189,0.25)';
-    if(kind==='t'){
-      drawTransformer(ctx, x, y, w, h, col, col2, b.t);
-    } else if(kind==='box'){
-      ctx.fillStyle='rgba(56,189,248,.1)'; ctx.strokeStyle=col; ctx.lineWidth=1.5;
-      roundRect(ctx, x+w*0.1, y+h*0.28, w*0.8, h*0.44, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle=col; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.font='10px "Segoe UI",sans-serif'; ctx.fillText(b.t, x+w/2, y+h/2);
-    } else {
-      drawSymbol(ctx, x, y, w, h, kind, orient, col, col2, b.t);
-    }
+  // 6) 元件符号
+  d.boxes.forEach(function(bx){
+    var r = { x:X(bx.x), y:Y(bx.y), w:bx.w*s, h:bx.h*s };
+    var kind = symKind(bx.t);
+    var orient = symOrient(bx, usedEdges(bx));
+    var col = bx.hl ? acc2 : fg;
+    if(kind==='t') drawTransformer(ctx, r.x, r.y, r.w, r.h, col);
+    else if(kind==='box'){ ctx.strokeStyle=col; ctx.lineWidth=1.5; roundRect(ctx,r.x,r.y,r.w,r.h,4); ctx.stroke();
+      ctx.fillStyle=col; ctx.font='10px "Segoe UI",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(bx.t, r.x+r.w/2, r.y+r.h/2); }
+    else drawSymbol(ctx, r, kind, orient, col, bx.t);
   });
 
-  // 4) 端子（画在最上层）
-  ctx.font = '11px "Segoe UI",sans-serif'; ctx.textBaseline='middle';
+  // 7) 端子
+  ctx.font='11px "Segoe UI",sans-serif'; ctx.textBaseline='middle';
   d.ports.forEach(function(p){
-    var x=X(p.x), y=Y(p.y);
-    ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fillStyle=bg; ctx.fill();
+    var px=X(p.x), py=Y(p.y);
+    ctx.beginPath(); ctx.arc(px,py,2.6,0,Math.PI*2); ctx.fillStyle=bg; ctx.fill();
     ctx.strokeStyle=txtc; ctx.lineWidth=1.4; ctx.stroke();
     ctx.fillStyle=txtc; ctx.textAlign = p.side==='l'?'left':'right';
-    ctx.fillText(p.t, x + (p.side==='l'?9:-9), y-11);
+    ctx.fillText(p.t, px + (p.side==='l'?7:-7), py-10);
   });
 
-  // 5) 名称
-  ctx.fillStyle = txtc; ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.font = '11px "Segoe UI",sans-serif';
-  ctx.fillText(d.name, W/2, H-9);
+  // 8) 名称
+  ctx.fillStyle=txtc; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.font='11px "Segoe UI",sans-serif';
+  ctx.fillText(d.name, SCH_LOGW/2, SCH_LOGH-6);
 }
 
 
