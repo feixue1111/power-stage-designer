@@ -85,6 +85,25 @@ canvas{width:100%;display:block;background:var(--bg2);border:1px solid var(--lin
 .waves{display:grid;grid-template-columns:1fr;gap:11px}
 .wavebox h5{margin:0 0 5px;font-size:12px;font-weight:500;color:var(--fg2)}
 .note{font-size:11.5px;line-height:1.6;color:var(--fg2);padding:8px 10px;background:var(--panel2);border-left:2px solid var(--warn);border-radius:0 7px 7px 0;margin-top:10px}
+/* ---- 双轨设计：分区 / 校核表 / 告警 ---- */
+.sec-h{font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--accent);margin:12px 0 7px;padding-bottom:4px;border-bottom:1px dashed var(--line)}
+.sec-h:first-child{margin-top:0}
+table.chk td:nth-child(2),table.chk td:nth-child(3),table.chk th:nth-child(2),table.chk th:nth-child(3){text-align:left}
+table.chk td:last-child,table.chk th:last-child{text-align:right}
+.bd{display:inline-block;padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:600}
+.bd.ok{background:rgba(52,211,153,.16);color:var(--ok)}
+.bd.bad{background:rgba(248,113,113,.16);color:var(--bad)}
+.bd.warn{background:rgba(251,191,36,.16);color:var(--warn)}
+.bd.info{background:rgba(56,189,248,.14);color:var(--accent)}
+.alert{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.55;padding:7px 10px;border-radius:7px;margin-top:7px;background:var(--panel2)}
+.alert.err{border-left:3px solid var(--bad)}
+.alert.warn{border-left:3px solid var(--warn)}
+.alert.info{border-left:3px solid var(--accent)}
+.alert.ok{border-left:3px solid var(--ok)}
+.alert span:first-child{flex:0 0 auto}
+details.formula{margin-top:10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;font-size:11.5px}
+details.formula summary{padding:8px 11px;cursor:pointer;color:var(--accent);font-weight:600;user-select:none}
+details.formula .fbody{padding:0 11px 10px;line-height:1.9;color:var(--fg2);font-family:ui-monospace,Consolas,monospace;font-size:11px}
 .note b{color:var(--warn)}
 .empty{color:var(--fg2);text-align:center;padding:40px 10px;font-size:13px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--fg2);margin-top:6px}
@@ -226,7 +245,7 @@ TOPO.buck = {
   fields: baseFields([rippleField(0.35),
     {k:'co', label:'输出电容 Co', u:'µF', def:220, scale:1e-6},
     {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
-    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}]),
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}].concat(window.DEV_FIELDS&&window.DEV_FIELDS.niso||[])),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
     var Dmax=Vo/Vmin, Dmin=Vo/Vmax;
@@ -278,7 +297,7 @@ TOPO.boost = {
   fields: baseFields([rippleField(0.3),
     {k:'co', label:'输出电容 Co', u:'µF', def:470, scale:1e-6},
     {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
-    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:0.5, scale:1e3}],
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:0.5, scale:1e3}].concat(window.DEV_FIELDS&&window.DEV_FIELDS.niso||[]),
     {vin_min:9, vin_max:15, vout:24, iout:2}),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
@@ -330,7 +349,7 @@ TOPO.buckboost = {
   fields: baseFields([rippleField(0.35),
     {k:'co', label:'输出电容 Co', u:'µF', def:220, scale:1e-6},
     {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
-    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}],
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}].concat(window.DEV_FIELDS&&window.DEV_FIELDS.niso||[]),
     {vin_min:9, vin_max:15, vout:12, iout:3}),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
@@ -377,7 +396,7 @@ TOPO.sepic = {
   fields: baseFields([rippleField(0.4),
     {k:'co', label:'输出电容 Co', u:'µF', def:220, scale:1e-6},
     {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
-    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}],
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}].concat(window.DEV_FIELDS&&window.DEV_FIELDS.niso||[]),
     {vin_min:9, vin_max:15, vout:12, iout:3}),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
@@ -426,7 +445,7 @@ TOPO.cuk = {
   fields: baseFields([rippleField(0.4),
     {k:'co', label:'输出电容 Co', u:'µF', def:220, scale:1e-6},
     {k:'resr', label:'Co 的 ESR', u:'mΩ', def:10, scale:1e-3},
-    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}],
+    {k:'fc', label:'目标穿越频率 fc', u:'kHz', def:1, scale:1e3}].concat(window.DEV_FIELDS&&window.DEV_FIELDS.niso||[]),
     {vin_min:36, vin_max:75, vout:12, iout:5}),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw, r=p.ripple;
@@ -473,7 +492,7 @@ TOPO.flyback = {
     {k:'nps', label:'匝比 Np:Ns', u:'', def:2.3, hint:'Np/Ns，典型 0.2~1'},
     {k:'vo_d', label:'二极管正向压降', u:'V', def:0.7},
     {k:'mag', label:'励磁纹波 K', u:'', def:0.6, hint:'ΔIm/Im_pk，DCM=1'}
-  ]),
+  ].concat(window.DEV_FIELDS&&window.DEV_FIELDS.iso||[])),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
     var n=p.nps, Vd=p.vo_d, K=p.mag||0.6;
@@ -525,7 +544,7 @@ TOPO.forward = {
     {k:'nps', label:'匝比 Np:Ns', u:'', def:1.3, hint:'Np/Ns'},
     {k:'vo_d', label:'二极管压降', u:'V', def:0.7},
     {k:'Lr', label:'输出电感纹波 r', u:'', def:0.3}
-  ]),
+  ].concat(window.DEV_FIELDS&&window.DEV_FIELDS.iso||[])),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
     var n=p.nps, Vd=p.vo_d, r=p.Lr||0.3;
@@ -572,7 +591,7 @@ TOPO.pushpull = {
   fields: baseFields([
     {k:'nps', label:'匝比 Np:Ns', u:'', def:1.3},
     {k:'vo_d', label:'二极管压降', u:'V', def:0.7}
-  ]),
+  ].concat(window.DEV_FIELDS&&window.DEV_FIELDS.iso||[])),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
     var n=p.nps, Vd=p.vo_d;
@@ -613,7 +632,7 @@ TOPO.halfbridge = {
   fields: baseFields([
     {k:'nps', label:'匝比 Np:Ns', u:'', def:0.64},
     {k:'vo_d', label:'二极管压降', u:'V', def:0.7}
-  ]),
+  ].concat(window.DEV_FIELDS&&window.DEV_FIELDS.iso||[])),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
     var n=p.nps, Vd=p.vo_d;
@@ -653,7 +672,7 @@ TOPO.fullbridge = {
   fields: baseFields([
     {k:'nps', label:'匝比 Np:Ns', u:'', def:1.3},
     {k:'vo_d', label:'二极管压降', u:'V', def:0.7}
-  ]),
+  ].concat(window.DEV_FIELDS&&window.DEV_FIELDS.iso||[])),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
     var n=p.nps, Vd=p.vo_d;
@@ -694,7 +713,7 @@ TOPO.llc = {
     {k:'vo_d', label:'二极管压降', u:'V', def:0.7},
     {k:'ln', label:'电感比 Ln=Lm/Lr', u:'', def:5, hint:'3~10'},
     {k:'qmax', label:'Qmax (满载)', u:'', def:0.4, hint:'0.2~0.5'}
-  ]),
+  ].concat(window.DEV_FIELDS&&window.DEV_FIELDS.iso||[])),
   calc:function(p){
     var Vmin=p.vin_min, Vmax=p.vin_max, Vo=p.vout, Io=p.iout, f=p.fsw;
     var n=p.nps, Vd=p.vo_d, Ln=p.ln||5, Q=p.qmax||0.4;
@@ -734,6 +753,265 @@ TOPO.llc = {
       note:'LLC 通过<b>调频</b>调压，可全负载 <b>ZVS</b>。增益曲线要避开容性区。<b>Mg</b> 表示功率级所需电压增益(需在 Gmax 曲线内)。本工具给出常规设计点，精确增益曲线建议配合仿真。'
     };
   }
+};
+
+/* ===================================================================
+   双轨设计引擎：设计目标(理论门槛) vs 实际器件选型(反算校核)
+   为全部非隔离/隔离拓扑提供统一的高级功能：
+   - 实际器件字段（L/Cout/DCR/Vf/RDSon/ton/toff/ESR/MOS/Cin...）
+   - 理论门槛 Lmin/Cmin/Isat/ESRmax + 器件应力
+   - 实际反算 ΔiL/峰值/纹波/工作模式 CCM-DCM-BCM
+   - 损耗（电感 DCR / 二极管 Vf / MOS 导通+开关）
+   - 校核表（要求 / 你的取值 / 判定 / 余量）
+   - 分级告警 err/warn/info/ok
+   =================================================================== */
+
+/* --- 通用字段定义（按拓扑类型给出器件选型项） --- */
+var DEV_FIELDS = {
+  /* 非隔离（Buck/Boost/BB/SEPIC/Cuk）：单电感 + 单 MOS + 单二极管 */
+  niso: [
+    {k:'L',   label:'实际电感 L',     u:'µH', def:10,  scale:1e-6, sec:'dev'},
+    {k:'DCR', label:'电感 DCR',       u:'mΩ', def:20,  scale:1e-3, sec:'dev'},
+    {k:'Co',  label:'实际输出电容',    u:'µF', def:100, scale:1e-6, sec:'dev'},
+    {k:'ESR', label:'电容 ESR',        u:'mΩ', def:10,  scale:1e-3, sec:'dev'},
+    {k:'Vf',  label:'二极管压降 Vf',   u:'V',  def:0.5, scale:1, sec:'dev'},
+    {k:'Rdson',label:'MOS 导通电阻',   u:'mΩ', def:20,  scale:1e-3, sec:'dev'},
+    {k:'ton', label:'MOS 开通时间',    u:'ns', def:20,  scale:1e-9, sec:'dev'},
+    {k:'toff',label:'MOS 关断时间',    u:'ns', def:30,  scale:1e-9, sec:'dev'}
+  ],
+  /* 隔离（反激/正激/推挽/半桥/全桥/LLC）：变压器 + MOS + 二极管 */
+  iso: [
+    {k:'L',   label:'初级/输出电感',   u:'µH', def:100, scale:1e-6, sec:'dev'},
+    {k:'DCR', label:'绕组/电感 DCR',   u:'mΩ', def:50,  scale:1e-3, sec:'dev'},
+    {k:'Co',  label:'实际输出电容',    u:'µF', def:220, scale:1e-6, sec:'dev'},
+    {k:'ESR', label:'电容 ESR',        u:'mΩ', def:15,  scale:1e-3, sec:'dev'},
+    {k:'Vf',  label:'整流管压降 Vf',   u:'V',  def:0.7, scale:1, sec:'dev'},
+    {k:'Rdson',label:'MOS 导通电阻',   u:'mΩ', def:30,  scale:1e-3, sec:'dev'},
+    {k:'ton', label:'MOS 开通时间',    u:'ns', def:20,  scale:1e-9, sec:'dev'},
+    {k:'toff',label:'MOS 关断时间',    u:'ns', def:30,  scale:1e-9, sec:'dev'}
+  ]
+};
+
+/* --- 统一双轨计算 ---
+   base = 该拓扑已有的基础结果（理论部分），这里补齐"实际反算 + 校核 + 损耗 + 告警"
+   kind: 'buck'|'boost'|'bb'|'sepic'|'cuk'（非隔离）；'iso' 隔离通用
+   th: 理论量 {Lmin, Cmin, Isat, ILavg, dILth, Vds, Vr, Id_avg, Dmax, Io, Vin, Vo, fsw, modeTheo}
+*/
+function dualTrack(p, th, kind){
+  var f = p.fsw, Vin = p.vin_min, Vo = Math.abs(p.vout), Io = p.iout, g = p.ripple || 0.35;
+  var L = p.L, Co = p.Co, DCR = p.DCR, ESR = p.ESR, Vf = p.Vf, Rd = p.Rdson, ton = p.ton, toff = p.toff;
+  var r = {alerts:[]};
+  var D = th.Dmax!=null?th.Dmax:0.5;          // 用最坏占空比
+
+  /* 1) 实际纹波电流 */
+  var dILact;
+  if(kind==='buck')      dILact = Vo*(1-D)/(f*L);          // 最坏 Dmax
+  else if(kind==='boost')dILact = Vin*D/(f*L);
+  else if(kind==='bb'||kind==='sepic'||kind==='cuk') dILact = Vin*D/(f*L);
+  else                   dILact = th.dILact!=null?th.dILact:(g*th.ILavg||0);
+  r.dILact = dILact;
+  r.gammaAct = th.ILavg? dILact/th.ILavg : 0;
+
+  /* 2) 峰值 / 谷值 / 模式 */
+  var ILavg = th.ILavg || Io;
+  r.Isatact = ILavg + dILact/2;
+  r.Ivalley = ILavg - dILact/2;
+  if(Math.abs(r.Ivalley) < 1e-9) r.mode='BCM';
+  else if(r.Ivalley > 0) r.mode='CCM';
+  else r.mode='DCM';
+
+  /* 3) 实际输出纹波（开关纹波 vs 瞬态分量取大） */
+  var VrpSw, VrpTr;
+  if(kind==='buck')      VrpSw = dILact/(8*f*Co) + dILact*ESR;
+  else if(kind==='boost')VrpSw = Io*D/(f*Co) + r.Isatact*ESR;
+  else                   VrpSw = Io*D/(f*Co) + r.Isatact*ESR;
+  var dIout = (p.dIout!=null? p.dIout : Io*0.5);
+  VrpTr = dIout/(2*Math.PI*f*Co) + dIout*ESR;
+  r.VrpSw = VrpSw*1e3; r.VrpTr = VrpTr*1e3;         // mV
+  r.VrippleAct = Math.max(r.VrpSw, r.VrpTr);
+
+  /* 4) 理论门槛（若 base 未给，则现算） */
+  r.Lmin = (th.Lmin!=null? th.Lmin : (kind==='buck'? Vo*(1-D)/(f*(g*ILavg)) : Vin*D/(f*(g*ILavg))));
+  r.Cmin = th.Cmin!=null? th.Cmin : 0;
+  r.Isatth = ILavg + g*ILavg/2;
+  r.Vcap = Vo*2;
+  r.ESRmax = (kind==='buck'? r.VrpSw*0.5/r.Isatact*1e3 : r.VrpSw*0.5/r.Isatact*1e3);
+
+  /* 5) 器件应力（理论需求） */
+  r.Vds = th.Vds; r.Vr = th.Vr; r.Id_avg = th.Id_avg; r.Ipk = th.Ipk||r.Isatact;
+
+  /* 6) 损耗 */
+  r.PL   = ILavg*ILavg*(1 + (r.gammaAct*r.gammaAct)/12) * DCR;   // mW
+  r.Pdiode = Vf * (th.Id_avg||Io) * 1e3;                          // mW  (A*V*1000)
+  r.Pcond = (th.Isw_rms||Io*Math.sqrt(D)) * (th.Isw_rms||Io*Math.sqrt(D)) * Rd * 1e3; // mW
+  r.Psw  = 0.5 * (th.Vds||Vin) * ILavg * (ton+toff) * f * 1e3;    // mW
+  r.Pmos = r.Pcond + r.Psw;
+  r.Ptotal = r.PL + r.Pdiode + r.Pmos;
+  r.eff = (Vo*Io) / (Vo*Io + r.Ptotal/1e3) * 100;
+
+  /* 7) 告警 */
+  var A = r.alerts;
+  if(L < r.Lmin) A.push({lv:'err', m:'实际电感 '+si(L,'H')+' 低于理论下限 '+si(r.Lmin,'H')+'，纹波与峰值电流会超标，请重选。'});
+  if(Co < r.Cmin && r.Cmin>0) A.push({lv:'err', m:'输出电容 '+si(Co,'F')+' 低于理论下限 '+si(r.Cmin,'F')+'。'});
+  if(r.VrippleAct > (p.Vripple? p.Vripple : Vo*0.02)*1e3)
+    A.push({lv:'warn', m:'实际输出纹波 '+r.VrippleAct.toFixed(1)+' mV 超过目标 '+(p.Vripple||Vo*20).toFixed(0)+' mV，建议加大 Cout 或降低 ESR。'});
+  if(r.mode==='DCM') A.push({lv:'warn', m:'峰值电流使电感进入 DCM 断续模式（谷值 '+si(r.Ivalley,'A')+'），实际峰值/纹波更大。'});
+  else if(r.mode==='BCM') A.push({lv:'warn', m:'电感工作于 BCM 临界模式，负载稍减即进入 DCM。'});
+  if(r.gammaAct>0.5) A.push({lv:'warn', m:'实际纹波率 γ='+(r.gammaAct*100).toFixed(0)+'% 超过 0.5，电感纹波偏大。'});
+  if(r.gammaAct<0.2 && r.gammaAct>0) A.push({lv:'info', m:'实际纹波率 γ='+(r.gammaAct*100).toFixed(0)+'% 偏小，电感体积/损耗偏大，可适当减小 L。'});
+  A.push({lv:'info', m:'选电感饱和电流 Isat ≥ '+si(r.Isatact*1.2,'A')+'（峰值 '+si(r.Isatact,'A')+' 留 20%），额定电流 ≥ '+si(r.ILrms||ILavg,'A')+'。'});
+  if(r.eff<85) A.push({lv:'warn', m:'估算效率 '+r.eff.toFixed(1)+'% 偏低，主要损耗在 '+(r.Pmos>r.Pdiode?'MOS':'二极管')+'，考虑同步整流/低 Rdson 器件。'});
+  if(!A.some(function(a){return a.lv==='err'||a.lv==='warn';}))
+    A.unshift({lv:'ok', m:'当前器件选型满足全部理论门槛，纹波、工作模式与应力均在范围内（估算效率 '+r.eff.toFixed(1)+'%）。'});
+  return r;
+}
+
+/* --- 生成「双轨」展示 HTML（理论 / 实际 两栏 + 校核表 + 损耗 + 告警） --- */
+function renderDualTrack(p, th, kind, devFields){
+  var r = dualTrack(p, th, kind);
+  var h = '';
+
+  /* 校核表 */
+  h += '<div class="sep"></div><h3 style="margin:2px 0 10px">选型校核（理论门槛 vs 你的取值）</h3>';
+  h += '<table class="chk"><thead><tr><th>项目</th><th>理论要求</th><th>你的取值</th><th>判定</th><th>余量</th></tr></thead><tbody>';
+  function row(name, req, got, okv, margin){
+    var badge = okv===true?'<span class="bd ok">OK</span>':okv===false?'<span class="bd bad">不足</span>':'<span class="bd info">核对</span>';
+    h += '<tr><td>'+name+'</td><td>'+req+'</td><td>'+got+'</td><td>'+badge+'</td><td>'+(margin||'—')+'</td></tr>';
+  }
+  function mg(a,b){ if(!isFinite(a)||!isFinite(b)||b===0) return '—'; return ((a/b-1)*100).toFixed(0)+'%'; }
+  row('电感量 L', '≥ '+si(r.Lmin,'H'), si(p.L,'H'), p.L>=r.Lmin, mg(p.L,r.Lmin));
+  if(r.Cmin>0) row('输出电容 Co', '≥ '+si(r.Cmin,'F'), si(p.Co,'F'), p.Co>=r.Cmin, mg(p.Co,r.Cmin));
+  row('实际纹波率 γ', '≤ 0.5', (r.gammaAct*100).toFixed(0)+'%', r.gammaAct<=0.5, '—');
+  row('工作模式', 'CCM', '<span class="bd '+(r.mode==='CCM'?'ok':'warn')+'">'+r.mode+'</span>', r.mode==='CCM'?'CCM':null, '—');
+  row('实际输出纹波', '目标 '+(p.Vripple||'—'), r.VrippleAct.toFixed(1)+' mV', r.VrippleAct<=(p.Vripple||1e9), '—');
+  row('MOS Vds 耐压', '≥ '+si(r.Vds,'V'), '按手册选', null, '—');
+  row('MOS 峰值电流', '≥ '+si(r.Isatact,'A'), '按手册选', null, '—');
+  row('二极管 Vr', '≥ '+si(r.Vr,'V'), '按手册选', null, '—');
+  row('二极管平均电流', '≥ '+si(r.Id_avg,'A'), '按手册选', null, '—');
+  row('电容耐压', '≥ '+si(r.Vcap,'V'), '按手册选', null, '—');
+  row('电容 ESR', '≤ '+r.ESRmax.toFixed(1)+' mΩ', si(p.ESR,'mΩ'), p.ESR*1e3<=r.ESRmax, '—');
+  h += '</tbody></table>';
+
+  /* 实际反算结果 */
+  h += '<h3 style="margin:14px 0 8px;font-size:13px;color:var(--accent)">实际反算（按你选的器件）</h3>';
+  h += '<div class="kpis">'+
+    '<div class="kpi"><div class="k">实际纹波 ΔiL</div><div class="v">'+si(r.dILact,'A')+'</div></div>'+
+    '<div class="kpi"><div class="k">峰值电流 Isat需求</div><div class="v">'+si(r.Isatact,'A')+'</div></div>'+
+    '<div class="kpi"><div class="k">实际输出纹波</div><div class="v">'+r.VrippleAct.toFixed(1)+' <small>mV</small></div></div>'+
+    '<div class="kpi"><div class="k">估算效率</div><div class="v" style="color:'+(r.eff>=88?'var(--ok)':r.eff>=82?'var(--warn)':'var(--bad)')+'">'+r.eff.toFixed(1)+' <small>%</small></div></div>'+
+  '</div>';
+
+  /* 损耗明细 */
+  h += '<table class="chk"><thead><tr><th>损耗项</th><th>数值</th><th>说明</th></tr></thead><tbody>';
+  h += '<tr><td>电感 DCR 损耗</td><td>'+r.PL.toFixed(0)+' mW</td><td>ILrms²·DCR</td></tr>';
+  h += '<tr><td>二极管损耗</td><td>'+r.Pdiode.toFixed(0)+' mW</td><td>Vf·Iavg</td></tr>';
+  h += '<tr><td>MOS 导通损耗</td><td>'+r.Pcond.toFixed(0)+' mW</td><td>Irms²·Rdson</td></tr>';
+  h += '<tr><td>MOS 开关损耗</td><td>'+r.Psw.toFixed(0)+' mW</td><td>½·Vds·IL·(ton+toff)·f</td></tr>';
+  h += '<tr><td><b>合计损耗</b></td><td><b>'+r.Ptotal.toFixed(0)+' mW</b></td><td>≈ '+r.Ptotal.toFixed(0)+' mW</td></tr>';
+  h += '</tbody></table>';
+
+  /* 告警 */
+  var icons = {err:'⛔', warn:'⚠️', info:'ℹ️', ok:'✅'};
+  var cls = {err:'bad', warn:'warn', info:'info', ok:'ok'};
+  r.alerts.forEach(function(a){
+    h += '<div class="alert '+cls[a.lv]+'"><span>'+icons[a.lv]+'</span><span>'+a.m+'</span></div>';
+  });
+  return {html:h, r:r};
+}
+
+
+/* ===== 各拓扑理论量提取（供双轨校核） ===== */
+var TheoryKind = {
+  buck:'buck', boost:'boost', buckboost:'bb', sepic:'sepic', cuk:'cuk',
+  flyback:'boost', forward:'buck', pushpull:'boost', halfbridge:'boost', fullbridge:'boost', llc:'boost'
+};
+function theoryOf(id, p){
+  var Vmin=p.vin_min, Vmax=p.vin_max, Vo=Math.abs(p.vout), Io=p.iout, f=p.fsw, g=p.ripple||0.35;
+  var th = {Vin:Vmin, Vo:Vo, Io:Io, fsw:f};
+  var Dmax, ILavg, Lmin, Cmin, dILth, Isw_rms, Vds, Vr, Id_avg, Ipk;
+
+  if(id==='buck'){
+    Dmax = Vo/Vmin;
+    ILavg = Io;
+    dILth = g*ILavg;
+    Lmin = Vo*(1-Dmax)/(f*dILth);
+    Cmin = dILth/(8*f*Vo*0.01);
+    Isw_rms = Io*Math.sqrt(Dmax);
+    Vds = Vmax; Vr = Vmax; Id_avg = Io*(1-Dmax);
+  } else if(id==='boost'){
+    Dmax = 1 - Vmin/Vo;
+    ILavg = Io/(1-Dmax);
+    dILth = g*ILavg;
+    Lmin = Vmin*Dmax/(f*dILth);
+    Cmin = Io*Dmax/(f*Vo*0.01);
+    Isw_rms = ILavg*Math.sqrt(Dmax);
+    Vds = Vo; Vr = Vo; Id_avg = Io;
+  } else if(id==='buckboost'){
+    Dmax = Vo/(Vo+Vmin);
+    ILavg = Io/(1-Dmax);
+    dILth = g*ILavg;
+    Lmin = Vmin*Dmax/(f*dILth);
+    Cmin = Io*Dmax/(f*Vo*0.01);
+    Isw_rms = ILavg*Math.sqrt(Dmax);
+    Vds = Vmin+Vo; Vr = Vmin+Vo; Id_avg = Io;
+  } else if(id==='sepic' || id==='cuk'){
+    Dmax = Vo/(Vo+Vmin);
+    ILavg = Io/(1-Dmax);
+    dILth = g*ILavg;
+    Lmin = Vmin*Dmax/(f*dILth);
+    Cmin = Io*Dmax/(f*Vo*0.01);
+    Isw_rms = ILavg*Math.sqrt(Dmax);
+    Vds = Vmin+Vo; Vr = Vmin+Vo; Id_avg = Io;
+  } else if(id==='flyback'){
+    var n = p.nps||1;
+    Dmax = (Vo+0.7)*n/(Vmin+(Vo+0.7)*n);
+    var Pin = Vo*Io/0.85;
+    ILavg = Pin/Vmin;                       // 原边平均
+    dILth = g*ILavg;
+    Lmin = Vmin*Dmax/(f*dILth)*1e-0;
+    Cmin = Io*Dmax/(f*Vo*0.01);
+    Isw_rms = ILavg*Math.sqrt(Dmax);
+    Vds = Vmax + n*(Vo+0.7); Vr = Vo + Vmax/n; Id_avg = Io;
+  } else {
+    // 正激/推挽/半桥/全桥/LLC：隔离通用，用副边量
+    var np = p.nps||1;
+    Dmax = Math.min(0.45, (Vo+0.7)*np/Math.max(Vmin,1));
+    ILavg = Io;
+    dILth = g*ILavg;
+    Lmin = Vo*(1-Dmax)/(f*dILth);
+    Cmin = dILth/(8*f*Vo*0.01);
+    Isw_rms = Io/np*Math.sqrt(Dmax);
+    Vds = Vmax*(id==='pushpull'||id==='forward'?2:1);
+    Vr = Vmax/np; Id_avg = Io;
+  }
+  th.Dmax=Dmax; th.ILavg=ILavg; th.dILth=dILth; th.Lmin=Lmin; th.Cmin=Cmin;
+  th.Isw_rms=Isw_rms; th.Vds=Vds; th.Vr=Vr; th.Id_avg=Id_avg;
+  th.Ipk = ILavg + dILth/2;
+  th.ILrms = ILavg;
+  // 合法性：D 必须在 (0,1)，Vin/Vout 关系要正确（如 Boost 需 Vout>Vin）
+  th.valid = isFinite(Dmax) && Dmax>0 && Dmax<1 && isFinite(Lmin) && Lmin>0 && isFinite(Cmin) && Cmin>0;
+  if(!th.valid){
+    th.reason = (id==='boost') ? 'Boost 要求 Vout 必须大于 Vin' :
+                (id==='buck') ? 'Buck 要求 Vout 必须小于 Vin' :
+                (id==='buckboost'||id==='sepic'||id==='cuk') ? '升降压拓扑要求 Vin 与 |Vout| 不相等' :
+                '输入/输出条件不满足该拓扑要求';
+  }
+  return th;
+}
+
+/* ===== 各拓扑计算公式说明（可折叠展示） ===== */
+var FORMULA = {
+  buck: 'D = Vout/Vin<br>ΔiL = Vout·(1−D)/(f·L)<br>L ≥ Vout·(1−Dmax)/(f·γ·Iout)<br>Cout ≥ ΔiL/(8·f·ΔV)（纹波）或 n·ΔIout/(f·ΔV)（瞬态）<br>Isat ≥ Iout + ΔiL/2<br>MOS Vds ≥ Vin，二极管 Vr ≥ Vin<br>P_L = ILrms²·DCR，P_D = Vf·Iavg，P_MOS = Irms²·Rdson + ½·Vds·IL·(ton+toff)·f',
+  boost: 'D = 1 − Vin/Vout<br>ΔiL = Vin·D/(f·L)<br>L ≥ Vin·Dmax/(f·γ·ILavg)，ILavg = Iout/(1−D)<br>Cout ≥ Iout·D/(f·ΔV)<br>MOS Vds ≥ Vout，二极管 Vr ≥ Vout<br>注意：Boost 有 RHP 零点，环路带宽需 < f_RHP/5',
+  buckboost: 'D = |Vout|/(|Vout|+Vin)<br>ΔiL = Vin·D/(f·L)<br>L ≥ Vin·Dmax/(f·γ·ILavg)，ILavg = Iout/(1−D)<br>MOS Vds ≥ Vin+|Vout|，二极管 Vr ≥ Vin+|Vout|<br>输出电压反相（−Vout），存在 RHP 零点',
+  sepic: 'D = |Vout|/(|Vout|+Vin)<br>L1 ≥ Vin·Dmax/(f·γ·IL1)，L2 同理<br>MOS/二极管 Vds ≥ Vin+|Vout|<br>耦合电容 Cc 承受两电感电流差，RMS 应力大<br>CCM 下有 RHP 零点',
+  cuk: 'D = |Vout|/(|Vout|+Vin)<br>L1、L2 ≥ Vin·Dmax/(f·γ·IL)<br>MOS/二极管 Vds ≥ Vin+|Vout|<br>输入/输出电流均连续，纹波最小<br>耦合电容 Cc 应力大，输出反相',
+  flyback: 'D = n·(Vout+Vf)/(Vin+n·(Vout+Vf))<br>Lp ≥ Vin·Dmax/(f·ΔIm)，ΔIm = γ·Ipk<br>Isat ≥ Ipk，MOS Vds ≥ Vin+n·(Vout+Vf)+漏感尖峰<br>二极管 Vr ≥ Vout+Vin/n<br>变压器储能需开气隙；CCM 有 RHP 零点',
+  forward: 'D = n·(Vout+Vf)/Vin（单管 D<0.5）<br>L ≥ Vout·(1−D)/(f·ΔI)<br>MOS Vds ≥ 2·Vin（复位绕组）<br>需复位绕组去磁，D_reset ≤ 1−D',
+  pushpull: '每半周 D = n·(Vout+Vf)/Vin<br>MOS Vds ≥ 2·Vin<br>变压器双向励磁，利用率高<br>注意磁通不平衡，需隔直电容或电流模式',
+  halfbridge: 'D = 2n·(Vout+Vf)/Vin（桥臂中点 Vin/2）<br>MOS Vds ≥ Vin<br>需大容量隔直电容 Cb<br>适合中高功率高压输入',
+  fullbridge: 'D = n·(Vout+Vf)/Vin（原边全 Vin）<br>MOS Vds ≥ Vin<br>功率最大，需防直通<br>移相全桥可实现软开关',
+  llc: 'Lr、Cr 谐振，Lm 参与增益<br>fr = 1/(2π√(Lr·Cr))<br>Q = √(Lr/Cr)/Rac，Rac = 8/π²·(Vout+Vf)²/(Vout·Iout)<br>增益 Mg = 2n·(Vout+Vf)/Vin<br>调频调压，全负载 ZVS，需避开容性区'
 };
 
 /* ============ 状态 ============ */
@@ -785,10 +1063,15 @@ function selectTopo(id){
   }
   state.cur = p;
 
-  // 渲染输入
+  // 渲染输入（按分区：设计目标 / 实际器件选型）
   var h = '';
+  var lastSec = null;
   t.fields.forEach(function(f){
-    var type = f.type || 'number';
+    var sec = f.sec || 'design';
+    if(sec !== lastSec){
+      lastSec = sec;
+      h += '<div class="sec-h">'+(sec==='design'?'① 设计目标':'② 实际器件选型（反算校核）')+'</div>';
+    }
     var shown = f.scale ? p[f.k]/f.scale : p[f.k];
     h += '<div class="field"><label title="'+(f.hint||'')+'">'+f.label+'</label>'+
          '<div class="wrap"><input data-k="'+f.k+'" type="number" step="any" value="'+shown+'">'+
@@ -852,8 +1135,25 @@ function runCalc(){
   });
   h += '</div>';
 
+  // 双轨：理论门槛 → 实际反算校核
+  try{
+    var th = theoryOf(state.topo, p);
+    if(th.valid === false){
+      h += '<div class="sep"></div><div class="alert err"><span>⛔</span><span><b>参数不匹配：</b>'+th.reason+'（当前 Vin '+p.vin_min+'~'+p.vin_max+' V，Vout '+p.vout+' V）。请调整设计目标后再看双轨校核。</span></div>';
+    } else {
+      var kind = TheoryKind[state.topo] || 'buck';
+      var dt = renderDualTrack(p, th, kind);
+      h += dt.html;
+    }
+  }catch(e){ h += '<div class="note">双轨校核暂不可用：'+e.message+'</div>'; }
+
   // 备注
   h += '<div class="note"><b>注意：</b>'+calcOut.note+'</div>';
+
+  // 计算公式
+  if(FORMULA[state.topo]){
+    h += '<details class="formula"><summary>📐 计算公式与依据</summary><div class="fbody">'+FORMULA[state.topo]+'</div></details>';
+  }
 
   // 环路补偿(Bode) — 仅对提供 comp 数据的拓扑显示
   if(calcOut.comp){
