@@ -306,8 +306,10 @@ TOPO.buck = {
         ['Cout 下限(1%纹波)', si(Cout_min,'F')]
       ],
       waves:[
-        {title:'电感电流 iL (Vin=min)', type:'trap', D:Dmax, Ip:Ipk, Iv:Ivalley, f:f, ylab:'A'},
-        {title:'开关节點电压 vSW (Vin=max)', type:'sw', D:Dmin, V:Vmax, f:f, ylab:'V'}
+        {title:'电感电流 iL（含纹波 ΔI）', type:'iL_dcdc', D:Dmax, Ip:Ipk, Iv:Ivalley, ref:Io, refLabel:'Iout 平均', ylab:'A'},
+        {title:'纹波电流 ΔiL = Ip − Iv', type:'iL_dcdc', D:Dmax, Ip:dI, Iv:0, ref:dI, refLabel:'ΔI = '+si(dI,'A'), ylab:'A'},
+        {title:'电容电流 iC = iL − Iout（纹波来源）', type:'icap', kind:'buck', D:Dmax, Ip:Ipk, Iv:Ivalley, Io:Io, ref:0, ylab:'A'},
+        {title:'开关节点电压 vSW', type:'vsw', D:Dmax, Vhi:Vmax, Vlo:0, ylab:'V'}
       ],
       note:'Buck 为连续输入电流、脉动输出电流。右半平面零点：无。常用 Type II/III 补偿。',
       comp:{co:p.Co, resr:p.ESR, fc:p.fc, L:L, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f}
@@ -356,8 +358,9 @@ TOPO.boost = {
         ['右半平面零点 f_RHP', si(frhp,'Hz')]
       ],
       waves:[
-        {title:'电感电流 iL (Vin=min)', type:'trap', D:Dmax, Ip:Ipk, Iv:Ipk-dI, f:f, ylab:'A'},
-        {title:'开关节点 vSW', type:'sw', D:Dmax, V:Vo, f:f, ylab:'V'}
+        {title:'电感电流 iL（含纹波 ΔI）', type:'iL_dcdc', D:Dmax, Ip:Ipk, Iv:Ipk-dI, ref:Iin_max, refLabel:'IL 平均', ylab:'A'},
+        {title:'纹波电流 ΔiL = Ip − Iv', type:'iL_dcdc', D:Dmax, Ip:dI, Iv:0, ref:dI, refLabel:'ΔI = '+si(dI,'A'), ylab:'A'},
+        {title:'开关节点电压 vSW', type:'vsw', D:Dmax, Vhi:0, Vlo:Vo, ylab:'V'}
       ],
       note:'Boost 存在 <b>右半平面零点</b>，环路带宽必须低于 f_RHP/5，否则无法稳定。输入电流连续、输出电流脉动。',
       comp:{co:p.Co, resr:p.ESR, fc:p.fc, L:L, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'boost', rhp:frhp}
@@ -401,8 +404,9 @@ TOPO.buckboost = {
         ['输出电容 Cout RMS', si(Io*Math.sqrt(Dmax/(1-Dmax)),'A')]
       ],
       waves:[
-        {title:'电感电流 iL', type:'trap', D:Dmax, Ip:Ipk, Iv:Ipk-dI, f:f, ylab:'A'},
-        {title:'开关节点 vSW (Vin+Vo 峰值)', type:'sw', D:Dmax, V:Vsw, f:f, ylab:'V'}
+        {title:'电感电流 iL（含纹波 ΔI）', type:'iL_dcdc', D:Dmax, Ip:Ipk, Iv:Ipk-dI, ref:Ipk-dI/2, refLabel:'IL 平均', ylab:'A'},
+        {title:'纹波电流 ΔiL = Ip − Iv', type:'iL_dcdc', D:Dmax, Ip:dI, Iv:0, ref:dI, refLabel:'ΔI = '+si(dI,'A'), ylab:'A'},
+        {title:'开关节点电压 vSW（导通Vin / 关断Vin+Vo）', type:'vsw', D:Dmax, Vhi:Vmax, Vlo:Vsw, ylab:'V'}
       ],
       note:'Buck-Boost 输出<b>反相</b>(-Vo)，输入/输出电流均脉动，EMI 较大。存在 RHP 零点。MOSFET 承受 Vin+Vo。',
       comp:{co:p.Co, resr:p.ESR, fc:p.fc, L:L, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'buckboost', rhp:Vo*Math.pow(1-Dmax,2)/(2*Math.PI*L*Io/Math.max(Dmax,1e-3))}
@@ -448,8 +452,9 @@ TOPO.sepic = {
         ['耦合电容 ΔVc 建议值', '< '+si(Vmin*0.05,'V')]
       ],
       waves:[
-        {title:'电感电流 iL1', type:'trap', D:Dmax, Ip:Iin_max*(1+r/2), Iv:Iin_max*(1-r/2), f:f, ylab:'A'},
-        {title:'开关节点 vSW', type:'sw', D:Dmax, V:Vsw, f:f, ylab:'V'}
+        {title:'电感电流 iL1（含纹波）', type:'iL_dcdc', D:Dmax, Ip:Iin_max*(1+r/2), Iv:Iin_max*(1-r/2), ref:Iin_max, refLabel:'IL1 平均', ylab:'A'},
+        {title:'纹波电流 ΔiL1', type:'iL_dcdc', D:Dmax, Ip:Iin_max*r, Iv:0, ref:Iin_max*r, refLabel:'ΔI1', ylab:'A'},
+        {title:'开关节点电压 vSW（导通Vin / 关断Vin+Vo）', type:'vsw', D:Dmax, Vhi:Vmax, Vlo:Vsw, ylab:'V'}
       ],
       note:'SEPIC 输出非反相，输入端连续电流，适合升降压且需低输入纹波场合。需注意耦合电容的 RMS 电流(较大)。',
       comp:{co:p.Co, resr:p.ESR, fc:p.fc, L:L1, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'sepic', rhp:Vo*Math.pow(1-Dmax,2)/(2*Math.PI*L2*Io/Math.max(Dmax,1e-3))}
@@ -492,8 +497,9 @@ TOPO.cuk = {
         ['耦合电容 Cc RMS', si(Cc_rms,'A')]
       ],
       waves:[
-        {title:'电感电流 iL1', type:'trap', D:Dmax, Ip:Iin_max*(1+r/2), Iv:Iin_max*(1-r/2), f:f, ylab:'A'},
-        {title:'开关节点 vSW', type:'sw', D:Dmax, V:Vsw, f:f, ylab:'V'}
+        {title:'电感电流 iL1（含纹波）', type:'iL_dcdc', D:Dmax, Ip:Iin_max*(1+r/2), Iv:Iin_max*(1-r/2), ref:Iin_max, refLabel:'IL1 平均', ylab:'A'},
+        {title:'纹波电流 ΔiL1', type:'iL_dcdc', D:Dmax, Ip:Iin_max*r, Iv:0, ref:Iin_max*r, refLabel:'ΔI1', ylab:'A'},
+        {title:'开关节点电压 vSW（导通Vin / 关断Vin+Vo）', type:'vsw', D:Dmax, Vhi:Vmax, Vlo:Vsw, ylab:'V'}
       ],
       note:'Ćuk 输出<b>反相</b>，输入与输出电流均连续，纹波最小，但电容 Cc 应力大。',
       comp:{co:p.Co, resr:p.ESR, fc:p.fc, L:L2, vo:p.vout, io:p.iout, vin:Vmin, vinmax:Vmax, fsw:f, kind:'cuk', rhp:Vo*Math.pow(1-Dmax,2)/(2*Math.PI*L1*Io/Math.max(Dmax,1e-3))}
@@ -545,8 +551,9 @@ TOPO.flyback = {
         ['建议钳位电压', si(Vmax*0.9,'V')]
       ],
       waves:[
-        {title:'原边电流 iP (CCM)', type:'trap', D:Dmax, Ip:Ipk_pri, Iv:Ipk_pri*(1-K), f:f, ylab:'A'},
-        {title:'MOSFET Vds (含漏感尖峰)', type:'flysw', D:Dmax, V:Vmax+n*(Vo+Vd), Vsp:Vds, f:f, ylab:'V'}
+        {title:'原边电流 iP（含励磁纹波）', type:'ipri', D:Dmax, Ip:Ipk_pri, Iv:Ipk_pri*(1-K), ref:Ipk_pri*(1-K/2), refLabel:'Ip 平均', ylab:'A'},
+        {title:'副边电流 iS（CCM）', type:'isec', D:Dmax, Ip:Ipk_pri/n, Iv:Ipk_pri*(1-K)/n, decay:true, ylab:'A'},
+        {title:'MOSFET Vds（含漏感尖峰）', type:'vsw_spike', D:Dmax, V:Vmax+n*(Vo+Vd), Vsp:Vds, Vlo:0, ylab:'V'}
       ],
       note:'反激变压器<b>要储能</b>，需开气隙。MOSFET 关断有<b>漏感尖峰</b>，务必加 RCD/有源钳位。CCM 下有 RHP 零点，DCM 用于小功率(<75W)。'
     };
@@ -593,8 +600,9 @@ TOPO.forward = {
         ['去磁占空比限制', 'D_reset ≤ 1-D ≈ '+(100-Dmax*100).toFixed(0)+' %']
       ],
       waves:[
-        {title:'电感电流 iL', type:'trap', D:Dmax, Ip:Ipk, Iv:Ipk-dI, f:f, ylab:'A'},
-        {title:'MOSFET Vds (2Vin 复位)', type:'sw', D:Dmax, V:2*Vmax, f:f, ylab:'V'}
+        {title:'输出电感电流 iL（含纹波）', type:'iL_dcdc', D:Dmax, Ip:Ipk, Iv:Ipk-dI, ref:Io, refLabel:'Iout 平均', ylab:'A'},
+        {title:'纹波电流 ΔiL', type:'iL_dcdc', D:Dmax, Ip:dI, Iv:0, ref:dI, refLabel:'ΔI = '+si(dI,'A'), ylab:'A'},
+        {title:'MOSFET Vds（2Vin 复位）', type:'vsw', D:Dmax, Vhi:0, Vlo:2*Vmax, ylab:'V'}
       ],
       note:'单管正激有<b>复位绕组</b>，D 必须 <0.5，MOSFET 承受 2×Vin。输出侧连续、输入侧脉动。适合 50~500W。'
     };
@@ -634,8 +642,9 @@ TOPO.pushpull = {
         ['变压器利用率', 'D 可到 0.9 (双端驱动)']
       ],
       waves:[
-        {title:'原边电流 (推挽交替)', type:'pushpull', D:Dmax, Ip:Ipri, f:f, ylab:'A'},
-        {title:'MOSFET Vds (2Vin)', type:'sw', D:Dmax, V:2*Vmax, f:f, ylab:'V'}
+        {title:'原边电流（推挽交替，双向）', type:'ipri', D:Dmax, Ip:Ipri, Iv:Ipri*0.5, bipolar:true, ref:0, ylab:'A'},
+        {title:'副边输出电流 iS（含纹波）', type:'isec', D:Dmax, Ip:Io*1.15, Iv:Io*0.85, ref:Io, refLabel:'Iout 平均', ylab:'A'},
+        {title:'MOSFET Vds（2Vin）', type:'vsw', D:Dmax, Vhi:0, Vlo:2*Vmax, ylab:'V'}
       ],
       note:'推挽两个 MOSFET <b>交替导通</b>，变压器双向励磁，利用率高。致命风险是<b>偏磁/磁通不平衡</b>，需加隔直电容或电流模式双环控制。'
     };
@@ -674,8 +683,9 @@ TOPO.halfbridge = {
         ['副边二极管 平均电流', si(Io,'A')]
       ],
       waves:[
-        {title:'原边电流 (双向)', type:'pushpull', D:Dmax, Ip:Ipri, f:f, ylab:'A'},
-        {title:'MOSFET Vds (1×Vin)', type:'sw', D:Dmax, V:Vmax, f:f, ylab:'V'}
+        {title:'原边电流（双向）', type:'ipri', D:Dmax, Ip:Ipri, Iv:Ipri*0.5, bipolar:true, ref:0, ylab:'A'},
+        {title:'副边输出电流 iS（含纹波）', type:'isec', D:Dmax, Ip:Io*1.15, Iv:Io*0.85, ref:Io, refLabel:'Iout 平均', ylab:'A'},
+        {title:'MOSFET Vds（1×Vin）', type:'vsw', D:Dmax, Vhi:0, Vlo:Vmax, ylab:'V'}
       ],
       note:'半桥只需<b>1×Vin</b> 器件耐压，原边电压为 Vin/2，需大容量<b>隔直电容</b>。适合中高功率、高压输入。'
     };
@@ -713,8 +723,9 @@ TOPO.fullbridge = {
         ['副边二极管 平均电流', si(Io,'A')]
       ],
       waves:[
-        {title:'原边电流 (双向)', type:'pushpull', D:Dmax, Ip:Ipri, f:f, ylab:'A'},
-        {title:'变压器原边电压 (±Vin)', type:'bipolar', D:Dmax, V:Vmax, f:f, ylab:'V'}
+        {title:'原边电流（双向）', type:'ipri', D:Dmax, Ip:Ipri, Iv:Ipri*0.5, bipolar:true, ref:0, ylab:'A'},
+        {title:'副边输出电流 iS（含纹波）', type:'isec', D:Dmax, Ip:Io*1.15, Iv:Io*0.85, ref:Io, refLabel:'Iout 平均', ylab:'A'},
+        {title:'原边电压（±Vin）', type:'ipri', D:Dmax, Ip:Vmax, Iv:Vmax*0.9, bipolar:true, ref:0, ylab:'V'}
       ],
       note:'全桥变压器获得<b>完整 ±Vin</b>，功率最大(>500W 至 kW)。需注意<b>直通(shoot-through)</b>保护与占空比丢失问题，常用移相全桥实现软开关。'
     };
@@ -764,8 +775,9 @@ TOPO.llc = {
         ['副边二极管 Vr', '≥ '+si(2*Vo*1.2,'V',3)]
       ],
       waves:[
-        {title:'谐振槽电流 (正弦)', type:'sine', Ip:2*Math.PI*Q*Io/n, f:f, ylab:'A'},
-        {title:'MOSFET Vds (半桥方波)', type:'sw', D:0.5, V:Vmax, f:f, ylab:'V'}
+        {title:'谐振槽电流 iLr（近似正弦）', type:'ires', Ipk:2*Math.PI*Q*Io/n, ref:0, ylab:'A'},
+        {title:'副边输出电流（整流后含纹波）', type:'isec', D:0.45, Ip:Io*1.2, Iv:Io*0.8, ref:Io, refLabel:'Iout 平均', ylab:'A'},
+        {title:'MOSFET Vds（半桥方波）', type:'vsw', D:0.5, Vhi:0, Vlo:Vmax, ylab:'V'}
       ],
       note:'LLC 通过<b>调频</b>调压，可全负载 <b>ZVS</b>。增益曲线要避开容性区。<b>Mg</b> 表示功率级所需电压增益(需在 Gmax 曲线内)。本工具给出常规设计点，精确增益曲线建议配合仿真。'
     };
@@ -1195,117 +1207,165 @@ function setupCanvas(cv){
   return {ctx:ctx, w:w, h:h};
 }
 
+/* ===================== 关键波形绘制（真实开关周期） ===================== */
+/* 每个波形用解析式按相位(0..1)生成，画 2 个完整周期。
+   类型：
+   - iL_dcdc : 电感电流三角波（Buck/Boost/BB/SEPIC/Cuk）
+   - vsw     : 开关节点方波（带直流偏移）
+   - icap    : 电容电流（纹波来源）
+   - vripple : 输出纹波电压（三角近似）
+   - ipri    : 隔离拓扑原边电流（含死区/交替）
+   - isec    : 副边电流
+   - ires    : LLC 谐振槽电流（正弦）
+*/
+function waveSample(w, ph){
+  // ph ∈ [0,1) 一个开关周期内相位
+  switch(w.type){
+    case 'iL_dcdc': {
+      // D 段线性上升 Iv→Ip，1-D 段线性下降 Ip→Iv
+      var D=w.D;
+      if(ph < D) return w.Iv + (w.Ip-w.Iv)*(ph/D);
+      return w.Ip - (w.Ip-w.Iv)*((ph-D)/(1-D));
+    }
+    case 'vsw': {
+      // 导通段=D，电压 Vhi；关断段=Vlo
+      return ph < w.D ? (w.Vhi!==undefined?w.Vhi:w.V) : (w.Vlo!==undefined?w.Vlo:0);
+    }
+    case 'vsw_spike': {
+      // 关断瞬间有漏感尖峰
+      var D2=w.D, sp=0.06;
+      if(ph < D2) return w.Vlo||0;
+      if(ph < D2+sp){ return w.V*1 + (w.Vsp-w.V)*(1-(ph-D2)/sp); }
+      return w.V;
+    }
+    case 'icap': {
+      // 电容电流：按拓扑
+      var k=w.kind;
+      if(k==='buck'){
+        // iC = iL - Io
+        var D3=w.D;
+        var il = ph<D3 ? w.Iv+(w.Ip-w.Iv)*(ph/D3) : w.Ip-(w.Ip-w.Iv)*((ph-D3)/(1-D3));
+        return il - w.Io;
+      } else if(k==='boost'){
+        // 关断时 iD 给输出；iC = iD - Io
+        if(ph < w.D) return -w.Io;
+        var il2 = w.Ip - (w.Ip-w.Iv)*((ph-w.D)/(1-w.D));
+        return il2 - w.Io;
+      }
+      return 0;
+    }
+    case 'vripple': {
+      // 输出纹波：iC 的积分，近似三角/锯齿
+      var D4=w.D;
+      if(ph < D4) return w.Vmin + (w.Vmax-w.Vmin)*(ph/D4);
+      return w.Vmax - (w.Vmax-w.Vmin)*((ph-D4)/(1-D4));
+    }
+    case 'ipri': {
+      // 隔离原边电流：导通段上升，其余为 0 或反向（推挽/全桥）
+      var D5=w.D;
+      if(w.bipolar){
+        // 半周正向、半周负向
+        if(ph < D5) return w.Iv + (w.Ip-w.Iv)*(ph/D5);            // 正半周
+        if(ph > 0.5 && ph < 0.5+D5){
+          var p2=(ph-0.5);
+          return -(w.Iv + (w.Ip-w.Iv)*(p2/D5));                   // 负半周
+        }
+        return 0;
+      }
+      if(ph < D5) return (w.Ibase||0) + (w.Ip-(w.Ibase||0))*(ph/D5);
+      return 0;
+    }
+    case 'isec': {
+      var D6=w.D;
+      if(ph < D6) return w.Iv + (w.Ip-w.Iv)*(ph/D6);
+      // decay=true: 反激副边电流（无输出电感，储能释放完归零）
+      if(w.decay) return w.Ip*(1-(ph-D6)/(1-D6));
+      // 否则：连续输出电感电流三角波
+      return w.Ip - (w.Ip-w.Iv)*((ph-D6)/(1-D6));
+    }
+    case 'ires': {
+      return w.Ipk * Math.sin(2*Math.PI*ph*0.5 + Math.PI/2); // 半个周期的正弦段
+    }
+    default: return 0;
+  }
+}
+
 function drawWave(cv, w){
   if(!cv) return;
   var o = setupCanvas(cv), ctx=o.ctx, W=o.w, H=o.h;
-  var padL=36, padR=10, padT=10, padB=20;
+  if(W < 20 || H < 20) return;
+  var padL=42, padR=12, padT=12, padB=24;
   var iw=W-padL-padR, ih=H-padT-padB;
   ctx.clearRect(0,0,W,H);
 
-  // 计算样本：2-3 个开关周期
-  var periods=2.5, N=240;
+  // 采样 2 个完整周期
+  var periods=2, N=400;
   var xs=[], ys=[], ymin=Infinity, ymax=-Infinity;
-  for(var i=0;i<N;i++){
-    var t = i/(N-1);
-    var cyc = (t*periods)%1; // 每周期相位
-    // 周期内构造：一个周期含 上升/导通/下降/关断
-    var periodIdx = Math.floor(t*periods);
-    var v;
-    switch(w.type){
-      case 'trap': case 'sw': {
-        // 梯形：D 导通(升到峰)，1-D 回落到谷
-        var D = w.D;
-        var rise = Math.min(D*0.15,0.06);
-        var fall = Math.min((1-D)*0.15,0.06);
-        if(cyc < rise){ v = lerp(w.Iv!==undefined?w.Iv:0, w.Ip!==undefined?w.Ip:(w.V||0), cyc/rise); }
-        else if(cyc < D){ v = (w.Ip!==undefined?w.Ip:(w.V||0)); }
-        else if(cyc < D+fall){ v = lerp(w.Ip!==undefined?w.Ip:(w.V||0), w.Iv!==undefined?w.Iv:0, (cyc-D)/fall); }
-        else { v = (w.Iv!==undefined?w.Iv:0); }
-        if(w.type==='sw'){ v = cyc<D ? (w.V||0) : 0; }
-        break;
-      }
-      case 'flysw': {
-        var D=w.D; var spike=0.12;
-        if(cyc<D){ v=0; }
-        else if(cyc<D+spike){ v = w.Vsp * (1-(cyc-D)/spike) + w.V*(cyc-D)/spike; }
-        else { v=w.V; }
-        break;
-      }
-      case 'pushpull': {
-        var c=(t*periods)%1, per=Math.floor(t*periods);
-        var D=Math.min(w.D,0.48);
-        var seg=c%(0.5);
-        if(seg<D){ v = (per%2? -w.Ip : w.Ip); }
-        else { v = 0; }
-        break;
-      }
-      case 'bipolar': {
-        var c2=(t*periods)%1, per2=Math.floor(t*periods);
-        var D2=Math.min(w.D,0.48);
-        var seg2=c2%0.5;
-        if(seg2<D2){ v = (per2%2? -w.V : w.V); } else { v=0; }
-        break;
-      }
-      case 'sine': {
-        if(cyc<0.5){ v = w.Ip*Math.sin(cyc*2*Math.PI/0.9); } else { v = 0; }
-        // 实际是全波整流后的近似
-        v = Math.abs(w.Ip*Math.sin(t*periods*2*Math.PI*0.9));
-        break;
-      }
-      default: v=0;
-    }
-    xs.push(t);
-    ys.push(v);
-    ymin=Math.min(ymin,v); ymax=Math.max(ymax,v);
+  for(var i=0;i<=N;i++){
+    var t=i/N;
+    var ph=(t*periods)%1;
+    var v=waveSample(w, ph);
+    if(!isFinite(v)) v=0;
+    xs.push(t); ys.push(v);
+    if(v<ymin) ymin=v; if(v>ymax) ymax=v;
   }
-  // 轴范围
-  if(!isFinite(ymin)) ymin=0;
-  if(!isFinite(ymax)) ymax=1;
-  var pad=(ymax-ymin)*0.12||1;
-  var ylo=Math.min(0,ymin)-pad*0.3, yhi=ymax+pad;
-  if(w.type==='bipolar'||w.type==='pushpull'){ yhi=Math.max(Math.abs(ymin),Math.abs(ymax))*1.15; ylo=-yhi; }
+  if(!isFinite(ymin)){ ymin=0; }
+  if(!isFinite(ymax)){ ymax=1; }
+  // 轴范围：留 12% 余量
+  var span=ymax-ymin; if(span<1e-9) span=Math.max(Math.abs(ymax),1)*0.2;
+  var ylo=ymin-span*0.12, yhi=ymax+span*0.12;
 
   function X(t){ return padL + t*iw; }
   function Y(v){ return padT + ih - (v-ylo)/(yhi-ylo)*ih; }
 
   // 网格
-  ctx.strokeStyle = cssv('--grid'); ctx.lineWidth=1;
-  for(var g=0;g<=4;g++){
-    var yy=padT+ih*g/4;
-    ctx.beginPath(); ctx.moveTo(padL,yy); ctx.lineTo(padL+iw,yy); ctx.stroke();
-  }
-  for(var gx=0;gx<=4;gx++){
-    var xx=padL+iw*gx/4;
-    ctx.beginPath(); ctx.moveTo(xx,padT); ctx.lineTo(xx,padT+ih); ctx.stroke();
-  }
-  // 零线(若跨越)
+  ctx.strokeStyle=cssv('--grid'); ctx.lineWidth=1;
+  for(var g=0;g<=4;g++){ var yy=padT+ih*g/4; ctx.beginPath(); ctx.moveTo(padL,yy); ctx.lineTo(padL+iw,yy); ctx.stroke(); }
+  for(var gx=0;gx<=4;gx++){ var xx=padL+iw*gx/4; ctx.beginPath(); ctx.moveTo(xx,padT); ctx.lineTo(xx,padT+ih); ctx.stroke(); }
+
+  // 零线
   if(ylo<0 && yhi>0){
-    ctx.strokeStyle=cssv('--axis'); ctx.setLineDash([4,4]); ctx.beginPath();
-    ctx.moveTo(padL,Y(0)); ctx.lineTo(padL+iw,Y(0)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle=cssv('--axis'); ctx.setLineDash([4,4]); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(padL,Y(0)); ctx.lineTo(padL+iw,Y(0)); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // 参考线（均值/目标）
+  if(w.ref!==undefined && w.ref>ylo && w.ref<yhi){
+    ctx.strokeStyle=cssv('--warn'); ctx.setLineDash([5,4]); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(padL,Y(w.ref)); ctx.lineTo(padL+iw,Y(w.ref)); ctx.stroke(); ctx.setLineDash([]);
+    if(w.refLabel){ ctx.fillStyle=cssv('--warn'); ctx.font='9px Segoe UI'; ctx.textAlign='left'; ctx.textBaseline='bottom'; ctx.fillText(w.refLabel, padL+3, Y(w.ref)-2); }
   }
 
   // 曲线
-  ctx.strokeStyle = cssv('--accent'); ctx.lineWidth=2; ctx.lineJoin='round';
+  ctx.strokeStyle=cssv('--accent'); ctx.lineWidth=2; ctx.lineJoin='round';
   ctx.beginPath();
-  for(var k=0;k<N;k++){
-    var px=X(xs[k]), py=Y(ys[k]);
-    if(k===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
-  }
+  for(var k=0;k<=N;k++){ var px=X(xs[k]), py=Y(ys[k]); if(k===0) ctx.moveTo(px,py); else ctx.lineTo(px,py); }
   ctx.stroke();
-  // 填充
-  ctx.lineTo(X(1),Y(0)); ctx.lineTo(X(0),Y(0)); ctx.closePath();
-  ctx.fillStyle = cssv('--accent')+'22'; ctx.fill();
+  // 半透明填充到 0 基线
+  var base=Math.max(ylo,Math.min(0,yhi));
+  ctx.lineTo(X(1),Y(base)); ctx.lineTo(X(0),Y(base)); ctx.closePath();
+  ctx.fillStyle=cssv('--accent')+'1f'; ctx.fill();
 
-  // 轴标签
-  ctx.fillStyle=cssv('--fg2'); ctx.font='10px Segoe UI';
+  // 坐标标注
+  ctx.fillStyle=cssv('--fg2'); ctx.font='10px "Segoe UI",sans-serif';
   ctx.textAlign='right'; ctx.textBaseline='middle';
-  ctx.fillText(si(yhi,w.ylab||'',2), padL-5, padT+4);
-  ctx.fillText(si(ylo,w.ylab||'',2), padL-5, padT+ih-4);
+  ctx.fillText(fmtAxis(yhi), padL-5, padT+5);
+  ctx.fillText(fmtAxis(ylo), padL-5, padT+ih-3);
+  ctx.fillText(fmtAxis((yhi+ylo)/2), padL-5, padT+ih/2);
   ctx.textAlign='center'; ctx.textBaseline='top';
-  ctx.fillText('t', padL+iw/2, padT+ih+5);
-
+  var unit=w.ylab||'';
+  ctx.fillText('t（2 个开关周期）', padL+iw/2, padT+ih+5);
+  if(unit){ ctx.textAlign='right'; ctx.textBaseline='bottom'; ctx.fillStyle=cssv('--fg2'); ctx.fillText(unit, padL+iw, padT-1); }
+}
+function fmtAxis(v){
+  var a=Math.abs(v);
+  if(a>=100) return v.toFixed(0);
+  if(a>=10) return v.toFixed(1);
+  if(a>=1) return v.toFixed(2);
+  if(a>=0.01) return v.toFixed(3);
+  return v.toPrecision(2);
 }
 function lerp(a,b,t){ return a+(b-a)*t; }
+
 
 /* ============ 原理示意图 ============ */
 /* 拓扑框图定义
