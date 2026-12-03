@@ -286,13 +286,13 @@ TOPO.buck = {
     return {
       kpis:[
         {k:'占空比 D', v:(Dmin*100).toFixed(1)+'~'+(Dmax*100).toFixed(1), u:'%', hi:true},
-        {k:'电感 L', v:si(L,'H'), hi:true},
+        {k:'推荐电感 L', v:si(L,'H'), hi:true},
         {k:'峰值电流', v:si(Ipk,'A')},
         {k:'输出功率', v:si(Vo*Io,'W')}
       ],
       rows:[
         ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' %'],
-        ['电感量 L', si(L,'H')],
+        ['推荐电感量 L（理论）', si(L,'H')],
         ['纹波电流 ΔI', si(dI,'A')+'  ('+pct(dI,Io)+' of Io)'],
         ['峰值电感电流', si(Ipk,'A')],
         ['谷值电感电流', si(Ivalley,'A')+'  '+(Ivalley<0?'⚠ 进入 DCM':'CCM')],
@@ -339,13 +339,13 @@ TOPO.boost = {
     return {
       kpis:[
         {k:'占空比 D', v:(Dmax*100).toFixed(1), u:'% max', hi:true},
-        {k:'电感 L', v:si(L,'H'), hi:true},
+        {k:'推荐电感 L', v:si(L,'H'), hi:true},
         {k:'输入电流(最大)', v:si(Iin_max,'A')},
         {k:'RHP 零点', v:si(frhp,'Hz')}
       ],
       rows:[
         ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' %'],
-        ['电感量 L', si(L,'H')],
+        ['推荐电感量 L（理论）', si(L,'H')],
         ['输入电流(平均)', si(Iin_min,'A')+' ~ '+si(Iin_max,'A')],
         ['纹波电流 ΔI', si(dI,'A')],
         ['峰值电感电流', si(Ipk,'A')],
@@ -387,13 +387,13 @@ TOPO.buckboost = {
     return {
       kpis:[
         {k:'占空比 D', v:(Dmax*100).toFixed(1), u:'% max', hi:true},
-        {k:'电感 L', v:si(L,'H'), hi:true},
+        {k:'推荐电感 L', v:si(L,'H'), hi:true},
         {k:'MOSFET 应力', v:si(Vsw,'V'), u:'≥'},
         {k:'输入电流', v:si(Iin_max,'A')}
       ],
       rows:[
         ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' %'],
-        ['电感量 L', si(L,'H')],
+        ['推荐电感量 L（理论）', si(L,'H')],
         ['输入电流(平均)', si(Iin_min,'A')+' ~ '+si(Iin_max,'A')],
         ['纹波电流 ΔI', si(dI,'A')],
         ['峰值电感电流', si(Ipk,'A')],
@@ -440,8 +440,8 @@ TOPO.sepic = {
       ],
       rows:[
         ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' %'],
-        ['电感 L1', si(L1,'H')],
-        ['电感 L2', si(L2,'H')],
+        ['推荐电感 L1（理论）', si(L1,'H')],
+        ['推荐电感 L2（理论）', si(L2,'H')],
         ['纹波电流 ΔI', si(dI,'A')],
         ['输入电流(平均)', si(Iin_max,'A')+' (连续)'],
         ['MOSFET Vds 应力', '≥ '+si(Vsw,'V',3)+'  (Vin+Vo)'],
@@ -487,8 +487,8 @@ TOPO.cuk = {
       ],
       rows:[
         ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' %'],
-        ['电感 L1 (输入侧)', si(L1,'H')],
-        ['电感 L2 (输出侧)', si(L2,'H')],
+        ['推荐电感 L1 (输入侧)', si(L1,'H')],
+        ['推荐电感 L2 (输出侧)', si(L2,'H')],
         ['输入纹波 ΔI1', si(dI1,'A')],
         ['输出纹波 ΔI2', si(dI2,'A')],
         ['MOSFET Vds 应力', '≥ '+si(Vsw,'V',3)+'  (Vin+Vo)'],
@@ -540,7 +540,7 @@ TOPO.flyback = {
       rows:[
         ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' %'],
         ['匝比 Np:Ns', n.toFixed(3)],
-        ['原边励磁电感 Lp', si(Lp,'H')],
+        ['推荐励磁电感 Lp（理论）', si(Lp,'H')],
         ['原边峰值电流', si(Ipk_pri,'A')],
         ['副边峰值电流', si(Is_pk,'A')],
         ['MOSFET Vds 应力', '≥ '+si(Vmax+n*(Vo+Vd),'V',3)+'  (+漏感尖峰 → 选 '+si(Vds,'V')+')'],
@@ -589,7 +589,7 @@ TOPO.forward = {
       rows:[
         ['占空比范围 D', (Dmin*100).toFixed(2)+' % ~ '+(Dmax*100).toFixed(2)+' % '+(Dmax>0.5?'⚠ 单管正激需 D<0.5':'✓')],
         ['匝比 Np:Ns', n.toFixed(2)],
-        ['输出电感 L', si(L,'H')],
+        ['推荐输出电感 L（理论）', si(L,'H')],
         ['纹波电流 ΔI', si(dI,'A')],
         ['峰值电感电流', si(Ipk,'A')],
         ['MOSFET Vds 应力', '≥ '+si(2*Vmax,'V',3)+'  (2×Vin，复位绕组)'],
@@ -1098,6 +1098,182 @@ function selectTopo(id){
 }
 
 /* ============ 计算 ============ */
+/* ============ 用实际参数重建波形（随器件参数实时变化） ============ */
+/* 依据：实际电感 L 决定实际纹波 ΔiL；实际电容 Co/ESR 决定实际纹波电压。 */
+
+function actualRipple(id, p, th){
+  var f = p.fsw, L = p.L, Co = p.Co, ESR = p.ESR, Vo = Math.abs(p.vout), Io = p.iout;
+  var D = th.Dmax, ILavg = th.ILavg;
+  var n = p.nps || 1;                      // 匝比 Np:Ns
+  var dI, Vsw;                             // 电感两端电压(V) 与 ΔiL
+
+  if(id==='buck'){
+    dI = Vo*(1-D)/(f*L);
+    Vsw = 'buck';
+  } else if(id==='boost'){
+    dI = p.vin_min*D/(f*L);
+    Vsw = 'boost';
+  } else if(id==='buckboost'||id==='sepic'||id==='cuk'){
+    dI = p.vin_min*D/(f*L);
+    Vsw = 'boost';
+  } else if(id==='flyback'){
+    // 原边励磁电感纹波（L 为初级电感）
+    dI = p.vin_min*D/(f*L);
+    Vsw = 'boost';
+  } else {
+    // 隔离拓扑（正激/推挽/半桥/全桥/LLC）：输出电感 L，副边电压驱动
+    // 副边方波幅值 ≈ Vo/D（正激类），L 为输出电感
+    var Vsec = Vo/Math.max(D,0.05);
+    dI = Vsec*(1-D)/(f*L);
+    Vsw = 'buck';
+  }
+  if(!isFinite(dI) || dI<0) dI = 0;
+  var Ipk = ILavg + dI/2, Iv = ILavg - dI/2;
+
+  // 实际输出纹波电压 = 电容纹波 + ESR 纹波
+  var VripSw, VripEsr = dI*ESR;
+  if(Vsw==='buck'){
+    VripSw = dI/(8*f*Co);                  // 三角电流 → 电容纹波
+  } else {
+    VripSw = Io*D/(f*Co);                  // Boost 类：输出电容脉冲充电
+  }
+  var Vrip = VripSw + VripEsr;
+  return {dI:dI, Ipk:Ipk, Iv:Iv, D:D, ILavg:ILavg, Vrip:Vrip, VripSw:VripSw, VripEsr:VripEsr, L:L, Co:Co, n:n};
+}
+
+/* 抛物线感：iC 积分得到的纹波电压形状（每个周期双抛物线） */
+function rippleVoltShape(ph, D, dI, R){
+  // iC 归一化：Buck 时 iC=iL-Io；积分后 V(t)
+  // 用分段二次：每段内 iC 线性 → V 二次
+  R = R || 1;
+  var t;
+  if(ph < D){
+    // 上升段 iC 从 -dI/2 到 +dI/2
+    var x = ph/D;                    // 0..1
+    // V(x) ∝ ∫ iC = -dI/2*x + dI/2*x²  (归一化)
+    t = -0.5*x + 0.5*x*x;            // 单调下降到曲线
+    return (-x + x*x) * 0.5;         // 陡降的抛物线
+  } else {
+    var y = (ph-D)/(1-D);
+    return (-0.5*(1-y) + 0.5*(1-y)*(1-y)) - 0.5 + 0.5; // 占位
+  }
+}
+
+/* 精确：对一个周期采样 icap，数值积分得到纹波电压波形（相对最小值），再描点 */
+function buildRippleVoltageSamples(icapFn, N){
+  var acc=0, out=[], samples=[];
+  var prev=icapFn(0);
+  for(var i=0;i<=N;i++){
+    var ph=i/N;
+    var cur=icapFn(ph);
+    if(i>0) acc += (prev+cur)/2/N;   // 梯形积分
+    prev=cur;
+    samples.push(acc);
+  }
+  // 去均值、归一化到以 0 为中心
+  var mn=Math.min.apply(null,samples), mx=Math.max.apply(null,samples);
+  var mid=(mn+mx)/2;
+  return samples.map(function(s){ return s-mid; });
+}
+
+/* 生成"纹波电压"波形对象：先算一个周期的 icap 采样并积分，作为查找表 */
+function makeVrippleWave(id, p, th){
+  var a = actualRipple(id, p, th);
+  var D=a.D, Io=p.iout, dI=a.dI, ILavg=a.ILavg;
+  // 电容电流函数 iC(ph)
+  var icapFn;
+  if(id==='buck'){
+    icapFn = function(ph){
+      var il = ph<D ? (ILavg-dI/2)+(dI)*(ph/D) : (ILavg+dI/2)-(dI)*((ph-D)/(1-D));
+      return il - Io;
+    };
+  } else if(id==='boost'){
+    icapFn = function(ph){
+      if(ph<D) return -Io;
+      var il = (ILavg+dI/2)-(dI)*((ph-D)/(1-D));
+      return il - Io;
+    };
+  } else {
+    icapFn = function(ph){
+      var il = ph<D ? (ILavg-dI/2)+(dI)*(ph/D) : (ILavg+dI/2)-(dI)*((ph-D)/(1-D));
+      return il - Io;
+    };
+  }
+  var N=240;
+  var vSamples = buildRippleVoltageSamples(icapFn, N);   // 归一化(去均值)
+  // 峰值 → 实际电压幅值（开关纹波）Vp
+  var vmax=Math.max.apply(null, vSamples.map(Math.abs)) || 1;
+  var scale = (a.VripSw*1000) / vmax;   // mV
+
+  return {
+    title:'输出电压纹波 ΔVo（iC 积分，'+(a.Vrip*1000).toFixed(1)+' mV）',
+    type:'lut', ylab:'mV',
+    lut: vSamples, lutN: N, lutScale: scale,
+    ref: a.VripEsr*1000>0 ? null : null,
+    _note:'VripSw='+(a.VripSw*1e3).toFixed(1)+'mV + ESR '+(a.VripEsr*1e3).toFixed(1)+'mV'
+  };
+}
+
+/* 按实际参数重建整个 waves 数组 */
+function rebuildWaves(id, p, th, oldWaves){
+  if(!th || th.valid===false) return oldWaves;
+  var a = actualRipple(id, p, th);
+  var waves = [];
+  var D=a.D, Io=p.iout, dI=a.dI, Ipk=a.Ipk, Iv=a.Iv, ILavg=a.ILavg;
+
+  var isIsolated = (id==='flyback'||id==='forward'||id==='pushpull'||id==='halfbridge'||id==='fullbridge'||id==='llc');
+
+  if(id==='buck'){
+    waves.push({title:'电感电流 iL（实际 L='+si(p.L,'H')+'，ΔI='+si(dI,'A')+'）', type:'iL_dcdc', D:D, Ip:Ipk, Iv:Iv, ref:ILavg, refLabel:'平均 '+ILavg.toFixed(2)+'A', ylab:'A'});
+    waves.push({title:'纹波电流 ΔiL = Ip − Iv（随实际 L 变化）', type:'iL_dcdc', D:D, Ip:dI, Iv:0, ref:dI, refLabel:'ΔI='+si(dI,'A'), ylab:'A'});
+    waves.push({title:'电容电流 iC = iL − Iout（纹波来源）', type:'icap', kind:'buck', D:D, Ip:Ipk, Iv:Iv, Io:Io, ref:0, ylab:'A'});
+    waves.push(makeVrippleWave('buck', p, th));
+    waves.push({title:'开关节点电压 vSW', type:'vsw', D:D, Vhi:p.vin_min, Vlo:0, ylab:'V'});
+  } else if(id==='boost'){
+    waves.push({title:'电感电流 iL（实际 L='+si(p.L,'H')+'，ΔI='+si(dI,'A')+'）', type:'iL_dcdc', D:D, Ip:Ipk, Iv:Iv, ref:ILavg, refLabel:'平均 '+ILavg.toFixed(2)+'A', ylab:'A'});
+    waves.push({title:'纹波电流 ΔiL（随实际 L 变化）', type:'iL_dcdc', D:D, Ip:dI, Iv:0, ref:dI, refLabel:'ΔI='+si(dI,'A'), ylab:'A'});
+    waves.push(makeVrippleWave('boost', p, th));
+    waves.push({title:'开关节点电压 vSW', type:'vsw', D:D, Vhi:0, Vlo:p.vout, ylab:'V'});
+  } else if(id==='buckboost'||id==='sepic'||id==='cuk'){
+    waves.push({title:'电感电流 iL1（实际 L='+si(p.L,'H')+'，ΔI='+si(dI,'A')+'）', type:'iL_dcdc', D:D, Ip:Ipk, Iv:Iv, ref:ILavg, refLabel:'平均 '+ILavg.toFixed(2)+'A', ylab:'A'});
+    waves.push({title:'纹波电流 ΔiL（随实际 L 变化）', type:'iL_dcdc', D:D, Ip:dI, Iv:0, ref:dI, refLabel:'ΔI='+si(dI,'A'), ylab:'A'});
+    waves.push(makeVrippleWave(id, p, th));
+    waves.push({title:'开关节点电压 vSW', type:'vsw', D:D, Vhi:p.vin_min, Vlo:p.vin_min+Math.abs(p.vout), ylab:'V'});
+  } else if(id==='flyback'){
+    var n=p.nps||1;
+    waves.push({title:'原边电流 iP（含励磁纹波）', type:'ipri', D:D, Ip:Ipk, Iv:Iv, ref:ILavg, refLabel:'平均', ylab:'A'});
+    waves.push({title:'副边电流 iS（CCM）', type:'isec', D:D, Ip:Ipk/n, Iv:Iv/n, decay:true, ylab:'A'});
+    waves.push(makeVrippleWave('flyback', p, th));
+    waves.push({title:'MOSFET Vds（含漏感尖峰）', type:'vsw_spike', D:D, V:p.vin_max+n*(Math.abs(p.vout)+0.7), Vsp:(p.vin_max+n*(Math.abs(p.vout)+0.7))*1.2, Vlo:0, ylab:'V'});
+  } else if(id==='forward'){
+    waves.push({title:'输出电感电流 iL（实际 L）', type:'iL_dcdc', D:D, Ip:Ipk, Iv:Iv, ref:ILavg, refLabel:'平均', ylab:'A'});
+    waves.push({title:'纹波电流 ΔiL（随实际 L 变化）', type:'iL_dcdc', D:D, Ip:dI, Iv:0, ref:dI, refLabel:'ΔI='+si(dI,'A'), ylab:'A'});
+    waves.push(makeVrippleWave('forward', p, th));
+    waves.push({title:'MOSFET Vds（2Vin 复位）', type:'vsw', D:D, Vhi:0, Vlo:2*p.vin_max, ylab:'V'});
+  } else if(id==='pushpull'||id==='halfbridge'||id==='fullbridge'){
+    var np=p.nps||1;
+    var Ipri=IpriFromId(id,p);
+    waves.push({title:'原边电流（双向交替）', type:'ipri', D:D, Ip:Ipri, Iv:Ipri*0.5, bipolar:true, ref:0, ylab:'A'});
+    waves.push({title:'副边输出电流（含纹波，实际 L）', type:'isec', D:D, Ip:Io*(1+ (dI/Io)/2), Iv:Io*(1-(dI/Io)/2), ref:Io, refLabel:'平均 '+Io+'A', ylab:'A'});
+    waves.push(makeVrippleWave(id, p, th));
+    waves.push({title:'MOSFET Vds', type:'vsw', D:D, Vhi:0, Vlo:(id==='pushpull'?2:1)*p.vin_max, ylab:'V'});
+  } else if(id==='llc'){
+    waves.push({title:'谐振槽电流 iLr（近似正弦）', type:'ires', Ipk:2*Math.PI*0.4*Io/(p.nps||1), ref:0, ylab:'A'});
+    waves.push({title:'副边输出电流（整流后含纹波）', type:'isec', D:0.45, Ip:Io*1.2, Iv:Io*0.8, ref:Io, refLabel:'平均 '+Io+'A', ylab:'A'});
+    waves.push(makeVrippleWave('llc', p, th));
+    waves.push({title:'MOSFET Vds（半桥方波）', type:'vsw', D:0.5, Vhi:0, Vlo:p.vin_max, ylab:'V'});
+  } else {
+    return oldWaves;
+  }
+  return waves;
+}
+function IpriFromId(id,p){
+  var Vo=Math.abs(p.vout), Io=p.iout, eff=0.9;
+  if(id==='halfbridge') return Io*Vo/(eff*(p.vin_min/2));
+  return Io*Vo/(eff*p.vin_min);
+}
+
+
 function runCalc(){
   if(!state.topo) return;
   var t = TOPO[state.topo];
@@ -1116,6 +1292,14 @@ function runCalc(){
     return;
   }
   calcOut = t.calc(p);
+
+  // 用实际参数重建波形（随器件 L/Co/ESR 实时变化）
+  try{
+    var _th = theoryOf(t.calc ? state.topo : state.topo, p);
+    if(_th && _th.valid!==false && calcOut.waves){
+      calcOut.waves = rebuildWaves(state.topo, p, _th, calcOut.waves);
+    }
+  }catch(e){ console.error('rebuildWaves', e); }
 
   // KPI
   var h = '<div class="kpis">';
@@ -1285,6 +1469,12 @@ function waveSample(w, ph){
     }
     case 'ires': {
       return w.Ipk * Math.sin(2*Math.PI*ph*0.5 + Math.PI/2); // 半个周期的正弦段
+    }
+    case 'lut': {
+      // 查表波形（如 iC 积分得到的纹波电压），一个周期内线性插值
+      var N=w.lutN||240, idx=ph*N, i0=Math.floor(idx)%N, i1=(i0+1)%N, fr=idx-Math.floor(idx);
+      var v0=w.lut[i0], v1=w.lut[i1];
+      return (v0+(v1-v0)*fr)*w.lutScale;
     }
     default: return 0;
   }
