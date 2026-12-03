@@ -1128,7 +1128,50 @@ function actualRipple(id, p, th){
     Vsw = 'buck';
   }
   if(!isFinite(dI) || dI<0) dI = 0;
-  var Ipk = ILavg + dI/2, Iv = ILavg - dI/2;
+  // ---- CCM / DCM 判定 ----
+  var Iv = ILavg - dI/2;
+  var Ipk, dcm=false, D2=1-D, Def=D;
+  if(Iv < -1e-9){
+    // ===== DCM：重解占空比 =====
+    // 关键：DCM 下 D 由负载决定（不再是 Vo/Vin）。
+    // Buck: Io = Vin²·D²/(2·f·L·Vo)  → D = sqrt(2·f·L·Vo·Io)/Vin
+    dcm = true;
+    if(id==='buck'){
+      Def = Math.sqrt(2*f*L*Vo*Io)/Math.max(p.vin_min,1e-6);
+      D2 = Def*(p.vin_min - Vo)/Math.max(Vo,1e-6);
+    } else if(id==='boost'){
+      // Boost DCM: Vo/Vin = (1 + sqrt(1+4D²/K))/2，K=2LfIo/Vin²... 用迭代近似
+      // 简化：D 使 Io = Vin·D·D2/(2·f·L)，且 Vo=Vin·(D+D2)/D2
+      var K = 2*L*f*Io/Math.max(p.vin_min,1e-6);
+      // Boost DCM: M=Vo/Vin, D=sqrt(K·M·(M-1))
+      var M = Vo/Math.max(p.vin_min,1e-6);
+      Def = Math.sqrt(Math.max(K*M*(M-1),1e-9));
+      if(Def>1) Def=1;
+      D2 = Def*p.vin_min/Math.max(Vo-p.vin_min,1e-6);
+    } else if(id==='buckboost'||id==='sepic'||id==='cuk'){
+      // 升降压 DCM: M=Vo/Vin, D = sqrt(K·M)
+      var Mb = Vo/Math.max(p.vin_min,1e-6);
+      var Kb = 2*L*f*Io/Math.max(p.vin_min,1e-6);
+      Def = Math.sqrt(Math.max(Kb*Mb,1e-9));
+      if(Def>1) Def=1;
+      D2 = Def*p.vin_min/Math.max(Vo,1e-6);
+    } else {
+      // 隔离/其他：保持 D，按伏秒推 D2
+      Def = D;
+      var Vsec = Vo/Math.max(D,0.05);
+      D2 = D*Vsec/Math.max(Vo,1e-6);
+    }
+    if(!isFinite(D2) || D2<0) D2 = 1e-6;
+    var Dsum = Def + D2;
+    if(Dsum > 1){ var sc=1/Math.max(Dsum,1e-6); Def*=sc; D2*=sc; Dsum=1; }
+    // 峰值：平均 = Ip·(D+D2)/2
+    Ipk = 2*ILavg/Math.max(Dsum,1e-6);
+    Iv = 0;
+    D = Def;
+    dI = Ipk;
+  } else {
+    Ipk = ILavg + dI/2;
+  }
 
   // 实际输出纹波电压 = 电容纹波 + ESR 纹波
   var VripSw, VripEsr = dI*ESR;
@@ -1138,7 +1181,7 @@ function actualRipple(id, p, th){
     VripSw = Io*D/(f*Co);                  // Boost 类：输出电容脉冲充电
   }
   var Vrip = VripSw + VripEsr;
-  return {dI:dI, Ipk:Ipk, Iv:Iv, D:D, ILavg:ILavg, Vrip:Vrip, VripSw:VripSw, VripEsr:VripEsr, L:L, Co:Co, n:n};
+  return {dI:dI, Ipk:Ipk, Iv:Iv, D:D, D2:D2, dcm:dcm, ILavg:ILavg, Vrip:Vrip, VripSw:VripSw, VripEsr:VripEsr, L:L, Co:Co, n:n};
 }
 
 /* 抛物线感：iC 积分得到的纹波电压形状（每个周期双抛物线） */
@@ -1219,24 +1262,25 @@ function rebuildWaves(id, p, th, oldWaves){
   if(!th || th.valid===false) return oldWaves;
   var a = actualRipple(id, p, th);
   var waves = [];
-  var D=a.D, Io=p.iout, dI=a.dI, Ipk=a.Ipk, Iv=a.Iv, ILavg=a.ILavg;
+  var D=a.D, D2=a.D2, dcm=a.dcm, Io=p.iout, dI=a.dI, Ipk=a.Ipk, Iv=a.Iv, ILavg=a.ILavg;
+  var modeTag = dcm ? ' · DCM 断续（含空闲期）' : ' · CCM 连续';
 
   var isIsolated = (id==='flyback'||id==='forward'||id==='pushpull'||id==='halfbridge'||id==='fullbridge'||id==='llc');
 
   if(id==='buck'){
-    waves.push({title:'电感电流 iL（实际 L='+si(p.L,'H')+'，ΔI='+si(dI,'A')+'）', type:'iL_dcdc', D:D, Ip:Ipk, Iv:Iv, ref:ILavg, refLabel:'平均 '+ILavg.toFixed(2)+'A', ylab:'A'});
-    waves.push({title:'纹波电流 ΔiL = Ip − Iv（随实际 L 变化）', type:'iL_dcdc', D:D, Ip:dI, Iv:0, ref:dI, refLabel:'ΔI='+si(dI,'A'), ylab:'A'});
-    waves.push({title:'电容电流 iC = iL − Iout（纹波来源）', type:'icap', kind:'buck', D:D, Ip:Ipk, Iv:Iv, Io:Io, ref:0, ylab:'A'});
+    waves.push({title:'电感电流 iL（实际 L='+si(p.L,'H')+'，ΔI='+si(dI,'A')+modeTag+'）', type:'iL_dcdc', D:D, Ip:Ipk, Iv:Iv, ILavg:ILavg, D2:D2, dcm:dcm, ref:ILavg, refLabel:'平均 '+ILavg.toFixed(2)+'A', ylab:'A'});
+    waves.push({title:'纹波电流 ΔiL = Ip − Iv（随实际 L 变化）', type:'iL_dcdc', D:D, Ip:dI, Iv:0, ILavg:ILavg, D2:D2, dcm:dcm, ref:dI, refLabel:'ΔI='+si(dI,'A'), ylab:'A'});
+    waves.push({title:'电容电流 iC = iL − Iout（纹波来源）', type:'icap', kind:'buck', D:D, Ip:Ipk, Iv:Iv, ILavg:ILavg, D2:D2, dcm:dcm, Io:Io, ref:0, ylab:'A'});
     waves.push(makeVrippleWave('buck', p, th));
     waves.push({title:'开关节点电压 vSW', type:'vsw', D:D, Vhi:p.vin_min, Vlo:0, ylab:'V'});
   } else if(id==='boost'){
-    waves.push({title:'电感电流 iL（实际 L='+si(p.L,'H')+'，ΔI='+si(dI,'A')+'）', type:'iL_dcdc', D:D, Ip:Ipk, Iv:Iv, ref:ILavg, refLabel:'平均 '+ILavg.toFixed(2)+'A', ylab:'A'});
-    waves.push({title:'纹波电流 ΔiL（随实际 L 变化）', type:'iL_dcdc', D:D, Ip:dI, Iv:0, ref:dI, refLabel:'ΔI='+si(dI,'A'), ylab:'A'});
+    waves.push({title:'电感电流 iL（实际 L='+si(p.L,'H')+'，ΔI='+si(dI,'A')+modeTag+'）', type:'iL_dcdc', D:D, Ip:Ipk, Iv:Iv, ILavg:ILavg, D2:D2, dcm:dcm, ref:ILavg, refLabel:'平均 '+ILavg.toFixed(2)+'A', ylab:'A'});
+    waves.push({title:'纹波电流 ΔiL（随实际 L 变化）', type:'iL_dcdc', D:D, Ip:dI, Iv:0, ILavg:ILavg, D2:D2, dcm:dcm, ref:dI, refLabel:'ΔI='+si(dI,'A'), ylab:'A'});
     waves.push(makeVrippleWave('boost', p, th));
     waves.push({title:'开关节点电压 vSW', type:'vsw', D:D, Vhi:0, Vlo:p.vout, ylab:'V'});
   } else if(id==='buckboost'||id==='sepic'||id==='cuk'){
-    waves.push({title:'电感电流 iL1（实际 L='+si(p.L,'H')+'，ΔI='+si(dI,'A')+'）', type:'iL_dcdc', D:D, Ip:Ipk, Iv:Iv, ref:ILavg, refLabel:'平均 '+ILavg.toFixed(2)+'A', ylab:'A'});
-    waves.push({title:'纹波电流 ΔiL（随实际 L 变化）', type:'iL_dcdc', D:D, Ip:dI, Iv:0, ref:dI, refLabel:'ΔI='+si(dI,'A'), ylab:'A'});
+    waves.push({title:'电感电流 iL1（实际 L='+si(p.L,'H')+'，ΔI='+si(dI,'A')+modeTag+'）', type:'iL_dcdc', D:D, Ip:Ipk, Iv:Iv, ILavg:ILavg, D2:D2, dcm:dcm, ref:ILavg, refLabel:'平均 '+ILavg.toFixed(2)+'A', ylab:'A'});
+    waves.push({title:'纹波电流 ΔiL（随实际 L 变化）', type:'iL_dcdc', D:D, Ip:dI, Iv:0, ILavg:ILavg, D2:D2, dcm:dcm, ref:dI, refLabel:'ΔI='+si(dI,'A'), ylab:'A'});
     waves.push(makeVrippleWave(id, p, th));
     waves.push({title:'开关节点电压 vSW', type:'vsw', D:D, Vhi:p.vin_min, Vlo:p.vin_min+Math.abs(p.vout), ylab:'V'});
   } else if(id==='flyback'){
@@ -1246,8 +1290,8 @@ function rebuildWaves(id, p, th, oldWaves){
     waves.push(makeVrippleWave('flyback', p, th));
     waves.push({title:'MOSFET Vds（含漏感尖峰）', type:'vsw_spike', D:D, V:p.vin_max+n*(Math.abs(p.vout)+0.7), Vsp:(p.vin_max+n*(Math.abs(p.vout)+0.7))*1.2, Vlo:0, ylab:'V'});
   } else if(id==='forward'){
-    waves.push({title:'输出电感电流 iL（实际 L）', type:'iL_dcdc', D:D, Ip:Ipk, Iv:Iv, ref:ILavg, refLabel:'平均', ylab:'A'});
-    waves.push({title:'纹波电流 ΔiL（随实际 L 变化）', type:'iL_dcdc', D:D, Ip:dI, Iv:0, ref:dI, refLabel:'ΔI='+si(dI,'A'), ylab:'A'});
+    waves.push({title:'输出电感电流 iL（实际 L'+modeTag+'）', type:'iL_dcdc', D:D, Ip:Ipk, Iv:Iv, ILavg:ILavg, D2:D2, dcm:dcm, ref:ILavg, refLabel:'平均', ylab:'A'});
+    waves.push({title:'纹波电流 ΔiL（随实际 L 变化）', type:'iL_dcdc', D:D, Ip:dI, Iv:0, ILavg:ILavg, D2:D2, dcm:dcm, ref:dI, refLabel:'ΔI='+si(dI,'A'), ylab:'A'});
     waves.push(makeVrippleWave('forward', p, th));
     waves.push({title:'MOSFET Vds（2Vin 复位）', type:'vsw', D:D, Vhi:0, Vlo:2*p.vin_max, ylab:'V'});
   } else if(id==='pushpull'||id==='halfbridge'||id==='fullbridge'){
@@ -1406,8 +1450,19 @@ function waveSample(w, ph){
   // ph ∈ [0,1) 一个开关周期内相位
   switch(w.type){
     case 'iL_dcdc': {
-      // D 段线性上升 Iv→Ip，1-D 段线性下降 Ip→Iv
+      // CCM: D 段 Iv→Ip 上升，1-D 段 Ip→Iv 下降（Iv>0）
+      // DCM: 从 0 升到 Ip，降到 0 后进入空闲期(剩磁电流为0)；谷值钳 0
       var D=w.D;
+      var isDCM = (w.dcm===true) || (w.Iv < -1e-9);
+      if(isDCM){
+        var Ip = w.Ip;
+        var D2 = (w.D2!==undefined) ? w.D2 : (1-D);
+        if(D2 < 0) D2 = 0;
+        var t2 = Math.min(D + D2, 1);
+        if(ph < D) return Ip*(ph/D);
+        if(ph < t2 && (t2-D) > 1e-9) return Ip*(1 - (ph-D)/(t2-D));
+        return 0;                                 // 空闲期
+      }
       if(ph < D) return w.Iv + (w.Ip-w.Iv)*(ph/D);
       return w.Ip - (w.Ip-w.Iv)*((ph-D)/(1-D));
     }
@@ -1423,20 +1478,29 @@ function waveSample(w, ph){
       return w.V;
     }
     case 'icap': {
-      // 电容电流：按拓扑
+      // 电容电流 iC = (副边/电感电流) − Io，DCM 时空闲期为 −Io
       var k=w.kind;
-      if(k==='buck'){
-        // iC = iL - Io
-        var D3=w.D;
-        var il = ph<D3 ? w.Iv+(w.Ip-w.Iv)*(ph/D3) : w.Ip-(w.Ip-w.Iv)*((ph-D3)/(1-D3));
-        return il - w.Io;
-      } else if(k==='boost'){
-        // 关断时 iD 给输出；iC = iD - Io
-        if(ph < w.D) return -w.Io;
-        var il2 = w.Ip - (w.Ip-w.Iv)*((ph-w.D)/(1-w.D));
-        return il2 - w.Io;
+      var D3=w.D;
+      var isDCM=(w.dcm===true)||(w.Iv<-1e-9);
+      var il;
+      if(isDCM){
+        var Ip=w.Ip;
+        var D2=(w.D2!==undefined)?w.D2:(1-D3);
+        if(D2<0)D2=0;
+        var t2b=Math.min(D3+D2,1);
+        if(ph<D3) il=Ip*(ph/D3);
+        else if(ph<t2b && (t2b-D3)>1e-9) il=Ip*(1-(ph-D3)/(t2b-D3));
+        else il=0;
+      } else {
+        il = ph<D3 ? w.Iv+(w.Ip-w.Iv)*(ph/D3) : w.Ip-(w.Ip-w.Iv)*((ph-D3)/(1-D3));
       }
-      return 0;
+      if(k==='boost'){
+        // Boost: 导通时电感不向输出供电，iC=-Io；关断时 iC=iL-Io
+        if(ph < D3) return -w.Io;
+        return il - w.Io;
+      }
+      // Buck 类: iC = iL - Io
+      return il - w.Io;
     }
     case 'vripple': {
       // 输出纹波：iC 的积分，近似三角/锯齿
