@@ -130,15 +130,16 @@ footer{padding:5px 16px;font-size:11px;color:var(--fg2);border-top:1px solid var
   #btnPrint{display:none}
   .app{flex-direction:column;min-height:0}
   aside{
-    width:100%;flex:none;display:flex;flex-wrap:wrap;gap:6px;
+    width:100%;flex:none;display:flex;flex-wrap:nowrap;gap:6px;
     padding:8px 10px;border-right:none;border-bottom:1px solid var(--line);
-    max-height:none;overflow:visible;
+    overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;
   }
+  aside::-webkit-scrollbar{display:none}
   aside h4{display:none}
   .sideHint{display:none}
   .topo{
-    flex:0 0 auto;margin-bottom:0;padding:7px 11px;border:1px solid var(--line);
-    background:var(--panel);font-size:13px;border-radius:20px;
+    flex:0 0 auto;margin-bottom:0;padding:7px 12px;border:1px solid var(--line);
+    background:var(--panel);font-size:13px;border-radius:20px;white-space:nowrap;
   }
   .topo .ic{display:none}
   .topo.on{box-shadow:none;background:linear-gradient(180deg,var(--accent2),var(--accent));color:#03121e;border-color:transparent;font-weight:600}
@@ -178,7 +179,8 @@ footer{padding:5px 16px;font-size:11px;color:var(--fg2);border-top:1px solid var
   <div class="grid2">
     <div>
       <div class="card" id="inputCard">
-        <h3><span id="topoTitle">选择拓扑</span><span style="font-size:11px;font-weight:400;color:var(--fg2)" id="topoGroup"></span></h3>
+        <h3><span id="topoTitle">选择拓扑</span><span style="font-size:11px;font-weight:400;color:var(--fg2)" id="topoGroup"></span>
+          <button class="sm" id="btnReset" title="恢复当前拓扑的典型默认参数" style="margin-left:auto;font-size:11px;padding:2px 8px">↺ 典型值</button></h3>
         <div id="inputs"></div>
         <div class="sep"></div>
         <button class="primary" style="width:100%" id="btnCalc">计算 / 更新</button>
@@ -1051,7 +1053,10 @@ function buildSide(){
 function selectTopo(id){
   state.topo = id;
   document.querySelectorAll('.topo').forEach(function(el){
-    el.classList.toggle('on', el.dataset.id===id);
+    var on = el.dataset.id===id;
+    el.classList.toggle('on', on);
+    // 移动端横向滚动时，把选中项滚到可见区域
+    if(on && el.scrollIntoView){ try{ el.scrollIntoView({block:'nearest', inline:'center', behavior:'smooth'}); }catch(e){} }
   });
   var t = TOPO[id];
   document.getElementById('topoTitle').textContent = t.name;
@@ -1388,8 +1393,14 @@ function runCalc(){
   }
 
   // 环路补偿(Bode) — 仅对提供 comp 数据的拓扑显示
+  bodeState = null;
   if(calcOut.comp){
-    var c = calcCompData(calcOut.comp);
+    var c = null;
+    try{ c = calcCompData(calcOut.comp); }catch(e){ c=null; }
+    if(!c){
+      h += '<div class="sep"></div><h3 style="margin:2px 0 10px">环路补偿 (Type-II)</h3>';
+      h += '<div class="note">当前负载电流/电感/电容为 0 或无效，无法计算环路补偿。请填写合理的 Iout、L、Co。</div>';
+    } else {
     bodeState = c;
     h += '<div class="sep"></div><h3 style="margin:2px 0 10px">环路补偿 (Type-II) · 幅频 / 相频</h3>';
     h += '<div class="kpis" style="margin-bottom:10px">'+
@@ -1403,6 +1414,7 @@ function runCalc(){
     }
     h += '<div class="waves"><div class="wavebox"><h5>幅频响应</h5><canvas id="bodeMag" height="130"></canvas></div>'+
          '<div class="wavebox"><h5>相频响应</h5><canvas id="bodePhase" height="130"></canvas></div></div>';
+    }
   }
 
   document.getElementById('results').innerHTML = h;
@@ -2333,7 +2345,10 @@ function roundRect(ctx,x,y,w,h,r){
 
 /* ============ 环路补偿 / Bode（Buck 电压模式 Type-II） ============ */
 function calcCompData(c){
-  var L=c.L, Co=c.co, Resr=c.resr, Ro=c.vo/c.io, Vin=c.vin, fcWish=c.fc;
+  var L=c.L, Co=c.co, Resr=c.resr, Vin=c.vin, fcWish=c.fc;
+  // 保护：Iout≤0 / L≤0 / Co≤0 时环路补偿无意义，抛出以便上层跳过
+  if(!(c.io>0) || !(L>0) || !(Co>0)) throw new Error('负载电流或电感/电容为 0，无法计算环路');
+  var Ro=c.vo/c.io;
   var kind = c.kind || 'buck';
   var w0=1/Math.sqrt(L*Co);            // LC 双极点(rad/s)
   var fp1=w0/(2*Math.PI);
@@ -2485,6 +2500,12 @@ function applyShared(str){
 }
 document.getElementById('btnPrint').addEventListener('click', function(){ window.print(); });
 document.getElementById('btnCalc').addEventListener('click', runCalc);
+document.getElementById('btnReset').addEventListener('click', function(){
+  if(!state.topo) return;
+  // 清除该拓扑保存的参数，重新按默认值渲染
+  if(state.params) delete state.params[state.topo];
+  selectTopo(state.topo);
+});
 
 /* ============ 自适应重绘 ============ */
 var rt;
